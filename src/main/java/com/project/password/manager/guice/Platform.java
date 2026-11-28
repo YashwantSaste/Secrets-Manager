@@ -1,7 +1,5 @@
 package com.project.password.manager.guice;
 
-import jakarta.validation.constraints.NotNull;
-
 import com.project.password.manager.model.ICustomRole;
 import com.project.password.manager.model.IEntity;
 import com.project.password.manager.model.IMetadata;
@@ -10,6 +8,8 @@ import com.project.password.manager.model.IToken;
 import com.project.password.manager.model.IUser;
 import com.project.password.manager.model.IUserGroup;
 import com.project.password.manager.model.IVault;
+
+import jakarta.validation.constraints.NotNull;
 
 public class Platform {
 

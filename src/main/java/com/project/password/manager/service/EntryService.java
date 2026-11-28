@@ -12,8 +12,6 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.TimeUnit;
 
-import jakarta.validation.constraints.NotNull;
-
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.github.benmanes.caffeine.cache.Cache;
 import com.github.benmanes.caffeine.cache.Caffeine;
@@ -21,14 +19,9 @@ import com.project.password.manager.database.DataRepository;
 import com.project.password.manager.database.EntryDataRepository;
 import com.project.password.manager.database.EntryStorageKey;
 import com.project.password.manager.encryption.IEncryptionService;
-import com.project.password.manager.event.EntityChangeDetector;
-import com.project.password.manager.event.EntityEventFactory;
-import com.project.password.manager.event.EntityEventSupport;
-import com.project.password.manager.event.EntitySnapshotter;
-import com.project.password.manager.event.EventDispatcher;
-import com.project.password.manager.event.EventLogger;
-import com.project.password.manager.event.IEntityEventSupport;
-import com.project.password.manager.event.listener.EventLoggingListener;
+import com.project.password.manager.event.EventType;
+import com.project.password.manager.event.listener.IPersistenceEventListener;
+import com.project.password.manager.event.listener.PersistenceListenerFactory;
 import com.project.password.manager.exceptions.EntityNotFoundException;
 import com.project.password.manager.model.IVault;
 import com.project.password.manager.model.entry.EncryptedEntryRecord;
@@ -40,49 +33,35 @@ import com.project.password.manager.model.entry.TagValue;
 import com.project.password.manager.util.ModelObjectMapperFactory;
 import com.project.password.manager.util.ValidationUtils;
 
+import jakarta.validation.constraints.NotNull;
+
 public class EntryService {
 
 	@NotNull
 	private final EntryDataRepository entryRepository;
-
 	@NotNull
 	private final DataRepository<IVault, String> vaultRepository;
-
 	@NotNull
 	private final IEncryptionService encryptionService;
-
 	@NotNull
 	private final ObjectMapper objectMapper;
-
-	@NotNull
-	private final IEntityEventSupport eventSupport;
-
 	@NotNull
 	private final VaultAccessService vaultAccessService;
-
+	@NotNull
+	private final PersistenceListenerFactory listenerFactory;
 	@NotNull
 	private final Cache<String, VaultSearchIndex> searchIndexByVault = Caffeine.newBuilder()
 			.expireAfterAccess(20, TimeUnit.MINUTES).maximumSize(200).build();
 
 	public EntryService(@NotNull EntryDataRepository entryRepository,
-			@NotNull DataRepository<IVault, String> vaultRepository, @NotNull IEncryptionService encryptionService,
-			@NotNull VaultAccessService vaultAccessService) {
-		this(entryRepository, vaultRepository, encryptionService,
-				new EntityEventSupport(new EntitySnapshotter(ModelObjectMapperFactory.create()),
-						new EntityEventFactory(new EntityChangeDetector(ModelObjectMapperFactory.create())),
-						new EventDispatcher(List.of(new EventLoggingListener(new EventLogger())))),
-				vaultAccessService);
-	}
-
-	public EntryService(@NotNull EntryDataRepository entryRepository,
-			@NotNull DataRepository<IVault, String> vaultRepository, @NotNull IEncryptionService encryptionService,
-			@NotNull IEntityEventSupport eventSupport, @NotNull VaultAccessService vaultAccessService) {
+			@NotNull DataRepository<IVault, String> vaultRepository, @NotNull VaultAccessService vaultAccessService,
+			@NotNull IEncryptionService encryptionService, @NotNull PersistenceListenerFactory listenerFactory) {
 		this.entryRepository = entryRepository;
 		this.vaultRepository = vaultRepository;
 		this.encryptionService = encryptionService;
 		this.objectMapper = ModelObjectMapperFactory.create();
-		this.eventSupport = eventSupport;
 		this.vaultAccessService = vaultAccessService;
+		this.listenerFactory = listenerFactory;
 	}
 
 	@NotNull
@@ -101,8 +80,8 @@ public class EntryService {
 		record.setEncryptedPayload(encryptPayload(vault, toSecretPayload(request)));
 
 		entryRepository.save(record);
-		eventSupport.publishCreated(record);
-
+		IPersistenceEventListener<EncryptedEntryRecord> listener = listenerFactory.create(record, EventType.CREATE);
+		listener.onEvent(listener.createEvent());
 		EntryView view = toView(record, request);
 		upsertIndex(view);
 		return view;
@@ -161,14 +140,13 @@ public class EntryService {
 
 		IVault vault = requireVaultAccessibleToUser(userId, vaultId);
 		EncryptedEntryRecord record = requireRecord(vaultId, entryId);
-		EncryptedEntryRecord beforeSnapshot = eventSupport.snapshot(record);
 
+		IPersistenceEventListener<EncryptedEntryRecord> listener = listenerFactory.create(record, EventType.UPDATE);
 		record.setUpdatedAtEpochMs(System.currentTimeMillis());
 		record.setEncryptedPayload(encryptPayload(vault, toSecretPayload(request)));
 
 		entryRepository.update(new EntryStorageKey(vaultId, entryId), record);
-		eventSupport.publishUpdated(beforeSnapshot, record);
-
+		listener.onUpdate(record);
 		EntryView view = toView(record, request);
 		upsertIndex(view);
 		return view;
@@ -177,10 +155,10 @@ public class EntryService {
 	public void deleteEntry(@NotNull String userId, @NotNull String vaultId, @NotNull String entryId) {
 		requireVaultAccessibleToUser(userId, vaultId);
 		EncryptedEntryRecord record = requireRecord(vaultId, entryId);
-
+		IPersistenceEventListener<EncryptedEntryRecord> listener = listenerFactory.create(record, EventType.DELETE);
 		entryRepository.delete(new EntryStorageKey(vaultId, entryId));
 		removeFromIndex(vaultId, entryId);
-		eventSupport.publishDeleted(record);
+		listener.onEvent(listener.createEvent());
 	}
 
 	@NotNull
@@ -435,4 +413,5 @@ public class EntryService {
 			return tokens;
 		}
 	}
+
 }

@@ -1,6 +1,8 @@
 package com.project.password.manager.cli.runtime;
 
-import jakarta.validation.constraints.NotNull;
+import java.util.Objects;
+
+import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import com.google.inject.Singleton;
@@ -20,8 +22,8 @@ public class CliSession {
 	}
 
 	public synchronized void clear() {
-		this.userId = null;
-		this.token = null;
+		userId = null;
+		token = null;
 	}
 
 	public synchronized boolean isAuthenticated() {
@@ -30,17 +32,15 @@ public class CliSession {
 
 	@NotNull
 	public synchronized String requireUserId() {
-		if (userId == null || userId.isBlank()) {
+		return Objects.requireNonNull(userId, () -> {
 			throw new UnauthorizedSessionException("No active session. Please login first.");
-		}
-		return userId;
+		});
 	}
 
 	@NotNull
 	public synchronized String requireToken() {
-		if (token == null || token.isBlank()) {
+		return Objects.requireNonNull(token, () -> {
 			throw new UnauthorizedSessionException("No active session. Please login first.");
-		}
-		return token;
+		});
 	}
 }

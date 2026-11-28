@@ -1,27 +1,28 @@
+
 package com.project.password.manager.database.file.storage;
 
-import java.util.ArrayList;
 import java.io.File;
-import java.util.List;
 
-import jakarta.validation.constraints.NotNull;
 import org.jetbrains.annotations.Nullable;
 
+import com.google.inject.Inject;
 import com.project.password.manager.logging.ITransactionLogger;
 import com.project.password.manager.model.database.file.storage.Vault;
+import com.project.password.manager.workspace.IWorkspaceLocator;
+
+import jakarta.validation.constraints.NotNull;
 
 public class VaultRepository extends FileStorageRepository<Vault, String> {
 
-	private static final String VAULTS_WORKSPACE_FOLDER = "vaults";
-
-	public VaultRepository(@NotNull File workspace, @NotNull ITransactionLogger transactionLogger) {
-		super(new File(workspace, VAULTS_WORKSPACE_FOLDER), transactionLogger);
+	@Inject
+	public VaultRepository(@NotNull IWorkspaceLocator workspaceLocator, @NotNull ITransactionLogger transactionLogger) {
+		super(workspaceLocator, transactionLogger);
 	}
 
 	@Override
 	@NotNull
 	protected File resolveEntityDirectoryInFileSystem(@NotNull String id) {
-		return new File(workspace, id);
+		return new File(workspaceLocator.getVaultWorkspaceLocation(), id);
 	}
 
 	@Override
@@ -38,37 +39,15 @@ public class VaultRepository extends FileStorageRepository<Vault, String> {
 			logRepositoryOperation("findById", getEntityClass().getSimpleName(), id, "MISS", null);
 			return null;
 		}
+
 		File entityFile = new File(entityDir, id + ".json");
 		fileManager = new FileManager<>(entityFile, getEntityClass());
 		Vault vault = fileManager.readFromFile();
+
 		logRepositoryOperation("findById", getEntityClass().getSimpleName(), id, vault == null ? "MISS" : "SUCCESS",
 				entityFile.getAbsolutePath());
-		return vault;
-	}
 
-	@Override
-	@NotNull
-	public List<Vault> findAll() {
-		List<Vault> vaults = new ArrayList<>();
-		if (!workspace.exists()) {
-			return vaults;
-		}
-		File[] vaultDirectories = workspace.listFiles(File::isDirectory);
-		if (vaultDirectories == null) {
-			return vaults;
-		}
-		for (File vaultDirectory : vaultDirectories) {
-			File entityFile = new File(vaultDirectory, vaultDirectory.getName() + ".json");
-			if (!entityFile.exists()) {
-				continue;
-			}
-			FileManager<Vault> currentFileManager = new FileManager<>(entityFile, getEntityClass());
-			Vault vault = currentFileManager.readFromFile();
-			if (vault != null) {
-				vaults.add(vault);
-			}
-		}
-		return vaults;
+		return vault;
 	}
 
 	@Override
@@ -76,5 +55,4 @@ public class VaultRepository extends FileStorageRepository<Vault, String> {
 	protected String getEntityFileName() {
 		return "vault.json";
 	}
-
 }

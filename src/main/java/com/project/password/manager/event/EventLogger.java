@@ -15,7 +15,7 @@ public class EventLogger {
 	private final ITransactionLogger transactionLogger;
 
 	public EventLogger() {
-		this(new WorkspaceTransactionLogger(Configuration.getInstance().appConfiguration(),
+		this(new WorkspaceTransactionLogger(Configuration.getInstance().applicationConfiguration(),
 				Workspace.getInstance().getRoot()));
 	}
 

@@ -1,6 +1,10 @@
-# Password Manager CLI
+# Secrets Manager CLI
 
+<<<<<<< HEAD
 This project is a Java-based interactive password manager CLI. It supports user signup and login, JWT-backed CLI sessions, user and team vault management, encrypted entry storage, configuration inspection, and a command architecture built with Picocli, JLine, and Guice.
+=======
+This project is a Java-based interactive secrets manager CLI. It supports user signup and login, vault management, encrypted entry storage, JWT-backed CLI sessions, and a command architecture built with Picocli, JLine, and Guice.
+>>>>>>> 5e1a41bd3b522642484c0dbea9db69d46e014e37
 
 The application starts an interactive shell from `Application.main(...)`, with command handlers resolved at runtime through Guice.
 
@@ -27,8 +31,13 @@ The current implementation supports:
 - JLine for the interactive shell
 - Guice for dependency injection and authorization interception
 - Auth0 Java JWT for token creation and validation
+<<<<<<< HEAD
 - Argon2 for password hashing
 - AES/GCM for vault and entry payload encryption
+=======
+- Argon2 for secrets hashing
+- AES encryption for vault and entry payloads
+>>>>>>> 5e1a41bd3b522642484c0dbea9db69d46e014e37
 - Jackson for payload serialization
 - Caffeine for short-lived in-memory search index caching
 - Log4j2 for logging

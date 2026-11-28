@@ -10,16 +10,10 @@ import org.jetbrains.annotations.Nullable;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.google.inject.Inject;
 import com.project.password.manager.database.DataRepository;
-import com.project.password.manager.encryption.AesGcmEncryptionService;
 import com.project.password.manager.encryption.IEncryptionService;
-import com.project.password.manager.event.EntityChangeDetector;
-import com.project.password.manager.event.EntityEventFactory;
-import com.project.password.manager.event.EntityEventSupport;
-import com.project.password.manager.event.EntitySnapshotter;
-import com.project.password.manager.event.EventDispatcher;
-import com.project.password.manager.event.EventLogger;
-import com.project.password.manager.event.IEntityEventSupport;
-import com.project.password.manager.event.listener.EventLoggingListener;
+import com.project.password.manager.event.EventType;
+import com.project.password.manager.event.listener.IPersistenceEventListener;
+import com.project.password.manager.event.listener.PersistenceListenerFactory;
 import com.project.password.manager.exceptions.EntityNotFoundException;
 import com.project.password.manager.exceptions.UserNotFoundException;
 import com.project.password.manager.guice.Platform;
@@ -29,7 +23,6 @@ import com.project.password.manager.model.IVault;
 import com.project.password.manager.model.Status;
 import com.project.password.manager.model.VaultPayload;
 import com.project.password.manager.model.VaultScope;
-import com.project.password.manager.util.ModelObjectMapperFactory;
 
 import jakarta.validation.constraints.NotNull;
 
@@ -47,56 +40,25 @@ public class VaultService {
 	@NotNull
 	private final TeamService teamService;
 	@NotNull
-	private final IEntityEventSupport eventSupport;
-
-	public VaultService(@NotNull DataRepository<IUser, String> userRepository,
-			@NotNull DataRepository<ITeam, String> teamRepository,
-			@NotNull DataRepository<IVault, String> vaultRepository) {
-		this.userRepository = userRepository;
-		this.vaultRepository = vaultRepository;
-		UserService userService = new UserService(userRepository);
-		this.teamService = new TeamService(teamRepository, userService);
-		this.encryptionService = new AesGcmEncryptionService(userService, this.teamService);
-		this.objectMapper = ModelObjectMapperFactory.create();
-		this.vaultAccessService = new VaultAccessService(vaultRepository, this.teamService);
-		this.eventSupport = new EntityEventSupport(new EntitySnapshotter(ModelObjectMapperFactory.create()),
-				new EntityEventFactory(new EntityChangeDetector(ModelObjectMapperFactory.create())),
-				new EventDispatcher(List.of(new EventLoggingListener(new EventLogger()))));
-	}
-
-	public VaultService(@NotNull DataRepository<IUser, String> userRepository,
-			@NotNull DataRepository<ITeam, String> teamRepository,
-			@NotNull DataRepository<IVault, String> vaultRepository, @NotNull IEncryptionService encryptionService,
-			@NotNull ObjectMapper objectMapper) {
-		this.userRepository = userRepository;
-		this.vaultRepository = vaultRepository;
-		this.encryptionService = encryptionService;
-		this.objectMapper = objectMapper;
-
-		UserService userService = new UserService(userRepository);
-		this.teamService = new TeamService(teamRepository, userService);
-		this.vaultAccessService = new VaultAccessService(vaultRepository, this.teamService);
-		this.eventSupport = new EntityEventSupport(new EntitySnapshotter(ModelObjectMapperFactory.create()),
-				new EntityEventFactory(new EntityChangeDetector(ModelObjectMapperFactory.create())),
-				new EventDispatcher(List.of(new EventLoggingListener(new EventLogger()))));
-	}
+	private final PersistenceListenerFactory listenerFactory;
 
 	@Inject
 	public VaultService(@NotNull DataRepository<IUser, String> userRepository,
 			@NotNull DataRepository<IVault, String> vaultRepository, @NotNull IEncryptionService encryptionService,
 			@NotNull ObjectMapper objectMapper, @NotNull TeamService teamService,
-			@NotNull IEntityEventSupport eventSupport) {
+			@NotNull PersistenceListenerFactory listenerFactory) {
 		this.userRepository = userRepository;
 		this.vaultRepository = vaultRepository;
 		this.encryptionService = encryptionService;
 		this.objectMapper = objectMapper;
 		this.teamService = teamService;
 		this.vaultAccessService = new VaultAccessService(vaultRepository, teamService);
-		this.eventSupport = eventSupport;
+		this.listenerFactory = listenerFactory;
 	}
 
 	@NotNull
 	public IVault createDefaultVault(@NotNull IUser user) {
+		IPersistenceEventListener<IUser> userListener = listenerFactory.create(user, EventType.UPDATE);
 		List<IVault> vaults = ensureVaultsInitialized(user);
 		if (!vaults.isEmpty() || hasDefaultVault(user)) {
 			throw new UnsupportedOperationException("A user can have only one default vault.");
@@ -105,6 +67,10 @@ public class VaultService {
 		vaults.add(vault);
 		user.setDefaultVaultId(vault.getId());
 		persistUserIfPresent(user);
+
+		IPersistenceEventListener<IVault> vaultListener = listenerFactory.create(vault, EventType.CREATE);
+		vaultListener.onEvent(vaultListener.createEvent());
+		userListener.onUpdate(user);
 		return vault;
 	}
 
@@ -118,10 +84,14 @@ public class VaultService {
 		IUser user = getUser(userId);
 		IVault vault = createScopedVault(VaultScope.USER, user.getId(), vaultName);
 		ensureVaultsInitialized(user).add(vault);
+		IPersistenceEventListener<IUser> userListener = listenerFactory.create(user, EventType.UPDATE);
 		if (!hasDefaultVault(user)) {
 			user.setDefaultVaultId(vault.getId());
 		}
 		userRepository.update(userId, user);
+		IPersistenceEventListener<IVault> vaultListener = listenerFactory.create(vault, EventType.CREATE);
+		vaultListener.onEvent(vaultListener.createEvent());
+		userListener.onUpdate(user);
 		return vault.getId();
 	}
 

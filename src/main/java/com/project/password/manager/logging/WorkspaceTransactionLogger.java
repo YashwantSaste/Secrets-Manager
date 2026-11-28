@@ -11,7 +11,7 @@ import java.time.Instant;
 import jakarta.validation.constraints.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-import com.project.password.manager.configuration.IAppConfiguration;
+import com.project.password.manager.configuration.IApplicationConfiguration;
 import com.project.password.manager.event.IEvent;
 import com.project.password.manager.util.Logger;
 
@@ -20,11 +20,11 @@ public class WorkspaceTransactionLogger implements ITransactionLogger {
 	private static final Logger log = Logger.getLogger(WorkspaceTransactionLogger.class);
 
 	@NotNull
-	private final IAppConfiguration appConfiguration;
+	private final IApplicationConfiguration appConfiguration;
 	@NotNull
 	private final File workspaceRoot;
 
-	public WorkspaceTransactionLogger(@NotNull IAppConfiguration appConfiguration, @NotNull File workspaceRoot) {
+	public WorkspaceTransactionLogger(@NotNull IApplicationConfiguration appConfiguration, @NotNull File workspaceRoot) {
 		this.appConfiguration = appConfiguration;
 		this.workspaceRoot = workspaceRoot;
 	}

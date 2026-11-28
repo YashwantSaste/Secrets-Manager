@@ -1,9 +1,7 @@
 package com.project.password.manager.configuration.application;
 
-import jakarta.validation.constraints.NotNull;
-
 import com.project.password.manager.configuration.IAESConfiguration;
-import com.project.password.manager.configuration.IAppConfiguration;
+import com.project.password.manager.configuration.IApplicationConfiguration;
 import com.project.password.manager.configuration.IArgon2Configuration;
 import com.project.password.manager.configuration.ICLIConfiguration;
 import com.project.password.manager.configuration.ICacheConfiguration;
@@ -14,29 +12,28 @@ import com.project.password.manager.configuration.IOAuth2Configuration;
 import com.project.password.manager.configuration.ISaltKeyConfiguration;
 import com.project.password.manager.configuration.ITeamConfiguration;
 
+import jakarta.validation.constraints.NotNull;
+
 public class Configuration implements IConfiguration {
 
 	@NotNull
 	private final PropertiesReader propertiesReader = PropertiesReader.getInstance();
 
-	@NotNull
-	private static Configuration configuration;
-
-	public static Configuration getInstance()
-	{
-		if (configuration == null) {
-			configuration = new Configuration();
-		}
-		return configuration;
+	private Configuration() {
 	}
 
-	private Configuration() {
-		//
+	private static class Holder {
+		private static final Configuration INSTANCE = new Configuration();
+	}
+
+	@NotNull
+	public static Configuration getInstance() {
+		return Holder.INSTANCE;
 	}
 
 	@Override
 	@NotNull
-	public IAppConfiguration appConfiguration() {
+	public IApplicationConfiguration applicationConfiguration() {
 		return new ApplicationConfiguration(propertiesReader);
 	}
 
@@ -92,4 +89,5 @@ public class Configuration implements IConfiguration {
 	public ICacheConfiguration cacheConfiguration() {
 		return new CacheConfiguration(propertiesReader);
 	}
+
 }

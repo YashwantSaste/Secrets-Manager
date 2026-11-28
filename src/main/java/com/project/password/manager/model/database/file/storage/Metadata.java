@@ -13,7 +13,7 @@ public class Metadata implements IMetadata {
 	private LocalDateTime createdAt;
 	private LocalDateTime updatedAt;
 	private LocalDateTime lastAccessedAt;
-	private String version = Configuration.getInstance().appConfiguration().version();
+	private String version = Configuration.getInstance().applicationConfiguration().version();
 	private Status status;
 
 	public Metadata() {

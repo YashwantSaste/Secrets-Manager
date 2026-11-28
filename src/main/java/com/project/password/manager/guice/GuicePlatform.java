@@ -1,17 +1,20 @@
 package com.project.password.manager.guice;
 
+import org.jetbrains.annotations.NotNull;
+
 import com.google.inject.Guice;
 import com.google.inject.Injector;
-
-import jakarta.validation.constraints.NotNull;
+import com.project.password.manager.configuration.IApplicationConfiguration.ApplicationEnvironment;
+import com.project.password.manager.configuration.application.Configuration;
 
 public class GuicePlatform {
 
 	private GuicePlatform() {
 	}
 
-	private static class HOLDER {
-		private static final Injector INJECTOR = Guice.createInjector(new GuiceModule());
+	private static final class HOLDER {
+		private static final Injector INJECTOR = Guice
+				.createInjector(moduleFor(Configuration.getInstance().applicationConfiguration().environment()));
 	}
 
 	@NotNull
@@ -26,6 +29,20 @@ public class GuicePlatform {
 
 	public static void injectMembers(@NotNull Object object) {
 		getInjector().injectMembers(object);
+	}
+
+	@NotNull
+	private static GuiceModule moduleFor(@NotNull ApplicationEnvironment environment) {
+		return switch (environment) {
+		case DEV -> new DevGuiceModule();
+		case TEST -> new TestGuiceModule();
+		case PROD -> new ProdGuiceModule();
+		};
+	}
+
+	@NotNull
+	private static Injector injector() {
+		return HOLDER.INJECTOR;
 	}
 
 }

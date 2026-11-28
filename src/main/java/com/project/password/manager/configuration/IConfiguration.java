@@ -5,7 +5,7 @@ import jakarta.validation.constraints.NotNull;
 public interface IConfiguration {
 
 	@NotNull
-	IAppConfiguration appConfiguration();
+	IApplicationConfiguration applicationConfiguration();
 
 	@NotNull
 	ICLIConfiguration cliConfiguration();

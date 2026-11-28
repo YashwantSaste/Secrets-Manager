@@ -6,8 +6,8 @@ import java.util.List;
 import java.util.Set;
 
 import org.jetbrains.annotations.Nullable;
-
-import com.project.password.manager.database.DataRepository;
+import com.google.inject.Inject;
+import com.project.password.manager.database.DataRepository;<<<<<<<HEAD
 import com.project.password.manager.event.EntityChangeDetector;
 import com.project.password.manager.event.EntityEventFactory;
 import com.project.password.manager.event.EntityEventSupport;
@@ -22,46 +22,33 @@ import com.project.password.manager.util.Logger;
 import com.project.password.manager.util.ModelObjectMapperFactory;
 import com.project.password.manager.validation.utlis.UserValidationUtils;
 
-import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.NotNull;=======
+import com.project.password.manager.event.EventType;
+import com.project.password.manager.event.listener.IPersistenceEventListener;
+import com.project.password.manager.event.listener.PersistenceListenerFactory;
+import com.project.password.manager.model.IUser;
+import com.project.password.manager.model.UserRole;
+import com.project.password.manager.util.Logger;>>>>>>>5e1 a41bd3b522642484c0dbea9db69d46e014e37
 
 public class UserService {
 
 	private static final Logger log = Logger.getLogger(UserService.class);
-
 	@NotNull
 	private final DataRepository<IUser, String> userRepository;
-	@Nullable
+	@NotNull
 	private final TokenService tokenService;
 	@NotNull
-	private final IEntityEventSupport eventSupport;
+	private final PersistenceListenerFactory listenerFactory;
 	@NotNull
 	private final CustomRoleService customRoleService;
 
-	public UserService(@NotNull DataRepository<IUser, String> userRepository) {
-		this(userRepository, null, null,
-				new EntityEventSupport(new EntitySnapshotter(ModelObjectMapperFactory.create()),
-						new EntityEventFactory(new EntityChangeDetector(ModelObjectMapperFactory.create())),
-						new EventDispatcher(List.of(new EventLoggingListener(new EventLogger())))));
-	}
-
-	public UserService(@NotNull DataRepository<IUser, String> userRepository, @Nullable TokenService tokenService,
-			@NotNull CustomRoleService customRoleService) {
-		this(userRepository, tokenService, customRoleService,
-				new EntityEventSupport(new EntitySnapshotter(ModelObjectMapperFactory.create()),
-						new EntityEventFactory(new EntityChangeDetector(ModelObjectMapperFactory.create())),
-						new EventDispatcher(List.of(new EventLoggingListener(new EventLogger())))));
-	}
-
-	public UserService(@NotNull DataRepository<IUser, String> userRepository, @Nullable TokenService tokenService,
-			@NotNull CustomRoleService customRoleService, @NotNull IEntityEventSupport eventSupport) {
+	@Inject
+	public UserService(@NotNull DataRepository<IUser, String> userRepository, @NotNull TokenService tokenService,
+			@NotNull PersistenceListenerFactory listenerFactory, @NotNull CustomRoleService customRoleService) {
 		this.userRepository = userRepository;
 		this.tokenService = tokenService;
-		this.eventSupport = eventSupport;
+		this.listenerFactory = listenerFactory;
 		this.customRoleService = customRoleService;
-	}
-
-	public TokenService getTokenService() {
-		return tokenService;
 	}
 
 	@Nullable
@@ -76,13 +63,13 @@ public class UserService {
 
 	public void saveUser(@NotNull IUser user) {
 		userRepository.save(user);
-		eventSupport.publishCreated(user);
+		IPersistenceEventListener<IUser> listener = listenerFactory.create(user, EventType.CREATE);
+		listener.onEvent(listener.createEvent());
 	}
 
 	public boolean grantRole(@NotNull String actorUserId, @NotNull String targetUserId, @NotNull UserRole role) {
 		IUser actor = requireUser(actorUserId);
 		IUser target = requireUser(targetUserId);
-		IUser beforeSnapshot = eventSupport.snapshot(target);
 		if (actor.getId().equals(target.getId()) && role == UserRole.ADMIN && !hasRole(target, UserRole.ADMIN)) {
 			throw new IllegalArgumentException("Users cannot grant themselves the ADMIN role.");
 		}
@@ -91,44 +78,18 @@ public class UserService {
 			return false;
 		}
 		updatedRoles.add(role);
-		persistRoles(target, updatedRoles, beforeSnapshot);
+		persistRoles(target, updatedRoles);
 		log.info("Role granted by user [" + actor.getId() + "] to user [" + target.getId() + "] for role [" + role
 				+ "]");
 		return true;
 	}
 
-	public boolean revokeRole(@NotNull String actorUserId, @NotNull String targetUserId, @NotNull UserRole role) {
-		IUser actor = requireUser(actorUserId);
-		IUser target = requireUser(targetUserId);
-		IUser beforeSnapshot = eventSupport.snapshot(target);
-		List<UserRole> updatedRoles = normalizedRoles(target);
-		if (!updatedRoles.contains(role)) {
-			return false;
-		}
-		if (role == UserRole.ADMIN && isLastAdmin(target)) {
-			throw new IllegalArgumentException("Cannot remove ADMIN from the last remaining admin user.");
-		}
-		while (updatedRoles.remove(role)) {
-			// Remove duplicate assignments if older data introduced them.
-		}
-		persistRoles(target, updatedRoles, beforeSnapshot);
-		log.info("Role revoked by user [" + actor.getId() + "] from user [" + target.getId() + "] for role [" + role
-				+ "]");
-		return true;
-	}
-
-	private void persistRoles(@NotNull IUser user, @NotNull List<UserRole> roles, @NotNull IUser beforeSnapshot) {
+	private void persistRoles(@NotNull IUser user, @NotNull List<UserRole> roles) {
+		IPersistenceEventListener<IUser> listener = listenerFactory.create(user, EventType.UPDATE);
 		user.setRoles(normalizeRoles(roles));
 		userRepository.update(user.getId(), user);
-		eventSupport.publishUpdated(beforeSnapshot, user);
-		if (tokenService != null) {
-			tokenService.revokeToken(user);
-		}
-	}
-
-	@NotNull
-	public IUser requireUser(@NotNull String userId) {
-		return UserValidationUtils.requireUser(userRepository, userId);
+		listener.onUpdate(user);
+		tokenService.revokeToken(user);
 	}
 
 	private boolean isLastAdmin(@NotNull IUser user) {
@@ -145,6 +106,11 @@ public class UserService {
 			return role == UserRole.USER;
 		}
 		return roles.contains(role);
+	}
+
+	@NotNull
+	public IUser requireUser(@NotNull String userId) {
+		return UserValidationUtils.requireUser(userId);
 	}
 
 	@NotNull

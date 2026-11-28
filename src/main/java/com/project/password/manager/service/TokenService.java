@@ -11,11 +11,16 @@ import com.project.password.manager.auth.token.SessionTokenRequest;
 import com.project.password.manager.auth.token.SessionTokenStrategy;
 import com.project.password.manager.auth.token.SessionTokenStrategyRegistry;
 import com.project.password.manager.configuration.AuthenticationType;
+<<<<<<< HEAD
 import com.project.password.manager.configuration.ICacheConfiguration;
 import com.project.password.manager.configuration.application.Configuration;
 import com.project.password.manager.database.DataRepository;
 import com.project.password.manager.database.DataRepositoryFactory;
 import com.project.password.manager.guice.Platform;
+=======
+import com.project.password.manager.database.DataRepository;
+import com.project.password.manager.guice.PlatformEntityProvider;
+>>>>>>> 5e1a41bd3b522642484c0dbea9db69d46e014e37
 import com.project.password.manager.model.IToken;
 import com.project.password.manager.model.IUser;
 import com.project.password.manager.util.ValidationUtils;
@@ -33,10 +38,10 @@ public class TokenService {
 	@NotNull
 	private final SessionTokenStrategyRegistry sessionTokenStrategyRegistry;
 
-	public TokenService(@NotNull SessionTokenStrategyRegistry sessionTokenStrategyRegistry) {
+	public TokenService(@NotNull SessionTokenStrategyRegistry sessionTokenStrategyRegistry,
+			@NotNull DataRepository<IToken, String> tokenRepo) {
 		this.sessionTokenStrategyRegistry = sessionTokenStrategyRegistry;
-		this.tokenRepo = new DataRepositoryFactory(Configuration.getInstance())
-				.getRepository(IToken.class, String.class);
+		this.tokenRepo = tokenRepo;
 	}
 
 	@NotNull

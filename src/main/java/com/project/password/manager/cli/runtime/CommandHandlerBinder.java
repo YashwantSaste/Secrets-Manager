@@ -1,6 +1,8 @@
 package com.project.password.manager.cli.runtime;
 
-import jakarta.validation.constraints.NotNull;
+import java.util.Objects;
+
+import org.jetbrains.annotations.NotNull;
 
 import com.google.inject.Injector;
 import com.project.password.manager.cli.commands.RuntimeBoundCommand;
@@ -10,8 +12,10 @@ public class CommandHandlerBinder {
 
 	@NotNull
 	private final Injector injector;
+
 	@NotNull
 	private final CommandHandlerRegistry handlerRegistry;
+
 	@NotNull
 	private final CommandHandlerInvoker handlerInvoker;
 
@@ -22,17 +26,21 @@ public class CommandHandlerBinder {
 		this.handlerInvoker = handlerInvoker;
 	}
 
-	@SuppressWarnings({ "rawtypes", "unchecked" })
+	@SuppressWarnings({ "rawtypes" })
 	public void bind(@NotNull Object command) {
 		if (!(command instanceof RuntimeBoundCommand<?>)) {
 			return;
 		}
 		Class<? extends CommandHandler<?>> handlerType = handlerRegistry.findHandlerType(command.getClass());
 		if (handlerType == null) {
-			throw new IllegalStateException("No handler is registered for command " + command.getClass().getSimpleName());
+			throw new IllegalStateException(
+					"No handler is registered for command " + command.getClass().getSimpleName());
 		}
-		Object handlerInstance = injector.getInstance((Class<?>) handlerType);
-		CommandHandler<?> handler = (CommandHandler<?>) handlerInstance;
+
+		@SuppressWarnings("unchecked")
+		CommandHandler<?> handler = Objects.requireNonNull(
+				(CommandHandler<?>) injector.getInstance((Class) handlerType),
+				"Guice returned null for handler: " + handlerType.getName());
 		RuntimeBoundCommand runtimeBoundCommand = (RuntimeBoundCommand) command;
 		runtimeBoundCommand.setHandler(handler);
 		runtimeBoundCommand.setHandlerInvoker(handlerInvoker);

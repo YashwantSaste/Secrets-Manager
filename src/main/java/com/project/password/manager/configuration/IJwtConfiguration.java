@@ -1,7 +1,6 @@
 package com.project.password.manager.configuration;
 
-import jakarta.validation.constraints.NotNull;
-import org.jetbrains.annotations.Nullable;
+import org.jetbrains.annotations.NotNull;
 
 import com.project.password.manager.auth.jwt.JwtAlgorithm;
 
@@ -27,14 +26,14 @@ public interface IJwtConfiguration extends IAuthenticationConfiguration {
 	long refreshExpirationMs();
 
 	/** Secret for HMAC algorithms (HS256, etc) */
-	@Nullable
+	@NotNull
 	String secret();
 
 	/** Private key path (for RSA / ECDSA signing) */
-	@Nullable
+	@NotNull
 	String privateKeyPath();
 
 	/** Public key path (for RSA / ECDSA verification) */
-	@Nullable
+	@NotNull
 	String publicKeyPath();
 }

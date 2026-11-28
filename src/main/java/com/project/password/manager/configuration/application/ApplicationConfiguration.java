@@ -1,10 +1,10 @@
 package com.project.password.manager.configuration.application;
 
+import com.project.password.manager.configuration.IApplicationConfiguration;
+
 import jakarta.validation.constraints.NotNull;
 
-import com.project.password.manager.configuration.IAppConfiguration;
-
-public class ApplicationConfiguration implements IAppConfiguration {
+public class ApplicationConfiguration implements IApplicationConfiguration {
 
 	@NotNull
 	private final PropertiesReader reader;
@@ -34,7 +34,7 @@ public class ApplicationConfiguration implements IAppConfiguration {
 	@NotNull
 	public String transactionLogPath() {
 		String path = reader.readPropertyAsString(ApplicationProperties.PROPERTY_APP_TRANSACTION_LOG_PATH);
-		return path == null || path.isBlank() ? "logs/transactions.log" : path;
+		return path.isBlank() ? "logs/transactions.log" : path;
 	}
 
 	@Override
@@ -50,5 +50,12 @@ public class ApplicationConfiguration implements IAppConfiguration {
 	@Override
 	public boolean enableCustomAppRoles() {
 		return reader.readPropertyAsBoolean(ApplicationProperties.PROPERTY_APP_CUSTOM_ROLES_ENABLED, false);
+	}
+
+	@Override
+	@NotNull
+	public ApplicationEnvironment environment() {
+		String env = reader.readPropertyAsString(ApplicationProperties.PROPERTY_APP_ENV);
+		return env.isEmpty() && env.isBlank() ? ApplicationEnvironment.PROD : ApplicationEnvironment.from(env);
 	}
 }
