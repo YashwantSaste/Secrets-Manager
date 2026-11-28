@@ -270,7 +270,7 @@ public class GuiceModule extends AbstractModule {
 	@Singleton
 	UserService provideUserService(DataRepository<IUser, String> userRepository, TokenService tokenService,
 			PersistenceListenerFactory listenerFactory, CustomRoleService customRoleService) {
-		return new UserService(userRepository, tokenService, listenerFactory, customRoleService);
+		return new UserService(userRepository, tokenService, listenerFactory);
 	}
 
 	@Provides

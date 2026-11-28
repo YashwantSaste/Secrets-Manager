@@ -1,7 +1,5 @@
 package com.project.password.manager.model.database.sql;
 
-import jakarta.validation.constraints.NotNull;
-
 import com.project.password.manager.model.IEntity;
 import com.project.password.manager.model.IEntry;
 import com.project.password.manager.model.entry.EncryptedEntryRecord;
@@ -10,6 +8,7 @@ import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import jakarta.validation.constraints.NotNull;
 
 @Entity
 @Table(name = "Entries")
@@ -61,5 +60,10 @@ public class JpaEncryptedEntryRecord implements IEntity {
 	@NotNull
 	public Class<?> entityClassType() {
 		return IEntry.class;
+	}
+
+	@Override
+	public String getId() {
+		return id;
 	}
 }

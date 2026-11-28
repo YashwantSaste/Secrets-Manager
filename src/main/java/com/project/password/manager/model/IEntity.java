@@ -6,4 +6,7 @@ public interface IEntity {
 	// marker interface extending all the entities;
 	@NotNull
 	Class<?> entityClassType();
+
+	@NotNull
+	String getId();
 }

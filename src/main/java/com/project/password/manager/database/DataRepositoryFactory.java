@@ -1,13 +1,10 @@
 
 package com.project.password.manager.database;
 
-import java.io.File;
-
 import org.hibernate.SessionFactory;
 
 import com.project.password.manager.configuration.IConfiguration;
 import com.project.password.manager.configuration.IDatabaseConfiguration;
-import com.project.password.manager.database.file.storage.CustomRoleRepository;
 import com.project.password.manager.database.file.storage.FileEntryRepository;
 import com.project.password.manager.database.file.storage.TeamRepository;
 import com.project.password.manager.database.file.storage.TokenRepository;
@@ -20,7 +17,6 @@ import com.project.password.manager.database.postgres.hibernate.HibernateEntryRe
 import com.project.password.manager.database.postgres.hibernate.HibernateRepository;
 import com.project.password.manager.logging.ITransactionLogger;
 import com.project.password.manager.logging.WorkspaceTransactionLogger;
-import com.project.password.manager.model.ICustomRole;
 import com.project.password.manager.model.IEntity;
 import com.project.password.manager.model.ITeam;
 import com.project.password.manager.model.IToken;
@@ -40,13 +36,10 @@ import jakarta.validation.constraints.NotNull;
 public class DataRepositoryFactory {
 
 	private static final Logger log = Logger.getLogger(DataRepositoryFactory.class);
-
 	@NotNull
 	private final IDatabaseConfiguration databaseConfiguration;
-
 	@NotNull
 	private final ITransactionLogger transactionLogger;
-
 	@NotNull
 	private final IWorkspaceLocator locator;
 
@@ -61,11 +54,9 @@ public class DataRepositoryFactory {
 	public <T extends IEntity, Id> DataRepository<T, Id> getRepository(@NotNull Class<T> entityClass,
 			@NotNull Class<Id> idClass) {
 
-		File workspace = Workspace.getInstance().getRoot();
-
 		if (entityClass.equals(ITeam.class)) {
 			@SuppressWarnings("unchecked")
-			DataRepository<T, Id> repo = (DataRepository<T, Id>) new TeamRepository(workspace, transactionLogger);
+			DataRepository<T, Id> repo = (DataRepository<T, Id>) new TeamRepository(locator, transactionLogger);
 			return repo;
 		}
 
@@ -101,15 +92,9 @@ public class DataRepositoryFactory {
 			return repo;
 		}
 
-		if (entityClass.equals(ICustomRole.class)) {
-			@SuppressWarnings("unchecked")
-			DataRepository<T, Id> repo = (DataRepository<T, Id>) new CustomRoleRepository(workspace, transactionLogger);
-			return repo;
-		}
-
 		if (entityClass.equals(IUserGroup.class)) {
 			@SuppressWarnings("unchecked")
-			DataRepository<T, Id> repo = (DataRepository<T, Id>) new UserGroupRepository(workspace, transactionLogger);
+			DataRepository<T, Id> repo = (DataRepository<T, Id>) new UserGroupRepository(locator, transactionLogger);
 			return repo;
 		}
 

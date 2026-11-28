@@ -7,10 +7,12 @@ import java.util.UUID;
 import org.jetbrains.annotations.Nullable;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.project.password.manager.configuration.application.Configuration;
 import com.project.password.manager.database.DataRepository;
 import com.project.password.manager.database.DataRepositoryFactory;
-import com.project.password.manager.event.Action;
 import com.project.password.manager.guice.Platform;
+import com.project.password.manager.guice.PlatformWorkspace;
+import com.project.password.manager.model.Action;
 import com.project.password.manager.model.IEntity;
 import com.project.password.manager.model.IRevision;
 import com.project.password.manager.util.Logger;
@@ -31,9 +33,11 @@ public class VersionControlledRepositoryDecorator<T extends IEntity, Id> impleme
 	@NotNull
 	private final Class<T> entityClass;
 
-	public VersionControlledRepositoryDecorator(@NotNull DataRepository<T, Id> delegate, @NotNull Class<T> entityClass) {
+	public VersionControlledRepositoryDecorator(@NotNull DataRepository<T, Id> delegate,
+			@NotNull Class<T> entityClass) {
 		this.delegate = delegate;
-		this.revisionStorage = new DataRepositoryFactory().getRepository(IRevision.class, String.class);
+		this.revisionStorage = new DataRepositoryFactory(Configuration.getInstance(),
+				PlatformWorkspace.getWorkspaceContext().getLocator()).getRepository(IRevision.class, String.class);
 		this.entityClass = entityClass;
 		this.objectMapper = ModelObjectMapperFactory.create();
 	}
@@ -71,9 +75,9 @@ public class VersionControlledRepositoryDecorator<T extends IEntity, Id> impleme
 		recordRevision(entity, Action.UPDATE);
 	}
 
-	private void recordRevision(T entity, Action action) {
+	private void recordRevision(@NotNull T entity, @NotNull Action action) {
 		try {
-			String entityId = entity.getId().toString();
+			String entityId = entity.getId();
 			String serializedData = objectMapper.writeValueAsString(entity);
 			IRevision revision = Platform.getPlatformContext().getRevision();
 			revision.setId(entityClass + "#" + entityId + "#" + UUID.randomUUID().toString());

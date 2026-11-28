@@ -3,6 +3,7 @@ package com.project.password.manager.guice;
 import com.project.password.manager.model.ICustomRole;
 import com.project.password.manager.model.IEntity;
 import com.project.password.manager.model.IMetadata;
+import com.project.password.manager.model.IRevision;
 import com.project.password.manager.model.ITeam;
 import com.project.password.manager.model.IToken;
 import com.project.password.manager.model.IUser;
@@ -62,6 +63,11 @@ public class Platform {
 	@NotNull
 	public IUserGroup getUserGroup() {
 		return getInstance(IUserGroup.class);
+	}
+
+	@NotNull
+	public IRevision getRevision() {
+		return getInstance(IRevision.class);
 	}
 
 	@NotNull

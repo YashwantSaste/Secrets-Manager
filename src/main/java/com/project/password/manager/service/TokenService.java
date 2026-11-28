@@ -2,7 +2,6 @@ package com.project.password.manager.service;
 
 import java.util.concurrent.TimeUnit;
 
-import jakarta.validation.constraints.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import com.github.benmanes.caffeine.cache.Cache;
@@ -11,27 +10,22 @@ import com.project.password.manager.auth.token.SessionTokenRequest;
 import com.project.password.manager.auth.token.SessionTokenStrategy;
 import com.project.password.manager.auth.token.SessionTokenStrategyRegistry;
 import com.project.password.manager.configuration.AuthenticationType;
-<<<<<<< HEAD
 import com.project.password.manager.configuration.ICacheConfiguration;
 import com.project.password.manager.configuration.application.Configuration;
 import com.project.password.manager.database.DataRepository;
-import com.project.password.manager.database.DataRepositoryFactory;
 import com.project.password.manager.guice.Platform;
-=======
-import com.project.password.manager.database.DataRepository;
-import com.project.password.manager.guice.PlatformEntityProvider;
->>>>>>> 5e1a41bd3b522642484c0dbea9db69d46e014e37
 import com.project.password.manager.model.IToken;
 import com.project.password.manager.model.IUser;
 import com.project.password.manager.util.ValidationUtils;
+
+import jakarta.validation.constraints.NotNull;
 
 public class TokenService {
 
 	private ICacheConfiguration cacheConfiguration = Configuration.getInstance().cacheConfiguration();
 	private final Cache<String, String> tokenCache = Caffeine.newBuilder()
 			.expireAfterWrite(cacheConfiguration.cacheExpiryDuration(), TimeUnit.MILLISECONDS)
-			.maximumSize(cacheConfiguration.maximumCacheSize())
-			.build();
+			.maximumSize(cacheConfiguration.maximumCacheSize()).build();
 
 	@NotNull
 	private final DataRepository<IToken, String> tokenRepo;
