@@ -2,11 +2,11 @@ package com.project.password.manager.database.version;
 
 import java.util.List;
 
+import org.jetbrains.annotations.NotNull;
+
 import com.project.password.manager.database.EntryDataRepository;
 import com.project.password.manager.database.EntryStorageKey;
 import com.project.password.manager.model.entry.EncryptedEntryRecord;
-
-import jakarta.validation.constraints.NotNull;
 
 public class VersionControlledEntryRepositoryDecorator extends
 		VersionControlledRepositoryDecorator<EncryptedEntryRecord, EntryStorageKey> implements EntryDataRepository {

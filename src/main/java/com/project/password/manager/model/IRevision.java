@@ -2,9 +2,7 @@ package com.project.password.manager.model;
 
 import java.time.LocalDateTime;
 
-import com.project.password.manager.event.Action;
-
-import jakarta.validation.constraints.NotNull;
+import org.jetbrains.annotations.NotNull;
 
 public interface IRevision extends HasMetadata {
 

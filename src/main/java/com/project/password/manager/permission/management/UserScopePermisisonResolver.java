@@ -3,6 +3,7 @@ package com.project.password.manager.permission.management;
 import com.project.password.manager.model.IUser;
 import com.project.password.manager.model.scope.IScope;
 import com.project.password.manager.model.scope.ScopeType;
+import com.project.password.manager.model.scope.UserScope;
 import com.project.password.manager.permission.IPermission;
 
 import jakarta.validation.constraints.NotNull;
@@ -16,7 +17,7 @@ public class UserScopePermisisonResolver implements IPermissionResolver {
 		if (getScopedUser() == null) {
 			throw new IllegalAccessError("No current logged in user found");
 		}
-		this.scope = IScope.DEFAULT_SCOPE;
+		this.scope = new UserScope();
 	}
 
 	public UserScopePermisisonResolver(@NotNull IScope scope) {
@@ -35,7 +36,7 @@ public class UserScopePermisisonResolver implements IPermissionResolver {
 	@Override
 	@NotNull
 	public IPermission getPermissionForScope(@NotNull IScope scope) {
-		return getScopedUser().;
+		return getScopedUser().getCustomRoles().getFirst().permission();
 	}
 
 	@Override

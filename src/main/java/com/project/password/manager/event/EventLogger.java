@@ -1,12 +1,12 @@
 package com.project.password.manager.event;
 
-import jakarta.validation.constraints.NotNull;
-
 import com.project.password.manager.configuration.application.Configuration;
-import com.project.password.manager.configuration.application.Workspace;
 import com.project.password.manager.logging.ITransactionLogger;
 import com.project.password.manager.logging.WorkspaceTransactionLogger;
 import com.project.password.manager.util.Logger;
+import com.project.password.manager.workspace.Workspace;
+
+import jakarta.validation.constraints.NotNull;
 
 public class EventLogger {
 

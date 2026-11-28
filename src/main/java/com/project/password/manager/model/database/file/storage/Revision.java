@@ -2,12 +2,12 @@ package com.project.password.manager.model.database.file.storage;
 
 import java.time.LocalDateTime;
 
+import org.jetbrains.annotations.NotNull;
+
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
-import com.project.password.manager.event.Action;
+import com.project.password.manager.model.Action;
 import com.project.password.manager.model.IMetadata;
 import com.project.password.manager.model.IRevision;
-
-import jakarta.validation.constraints.NotNull;
 
 @JsonIgnoreProperties(ignoreUnknown = true)
 public class Revision implements IRevision, IFileStorableEntity {

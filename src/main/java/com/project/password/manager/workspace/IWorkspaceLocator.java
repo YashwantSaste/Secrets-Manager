@@ -7,39 +7,57 @@ import org.jetbrains.annotations.NotNull;
 
 public interface IWorkspaceLocator {
 
-    @NotNull
-    String USERS_WORKSPACE_FOLDER = "users";
+	@NotNull
+	String USERS_WORKSPACE_FOLDER = "users";
 
-    @NotNull
-    String VAULTS_WORKSPACE_FOLDER = "vaults";
+	@NotNull
+	String VAULTS_WORKSPACE_FOLDER = "vaults";
 
-    @NotNull
-    String ENTRIES_WORKSPACE_FOLDER = "entries";
+	@NotNull
+	String ENTRIES_WORKSPACE_FOLDER = "entries";
 
-    @NotNull
-    String LOGS_WORKSPACE_FOLDER = "logs";
+	@NotNull
+	String LOGS_WORKSPACE_FOLDER = "logs";
 
-    @NotNull
-    IWorkspace getWorkspace();
+	@NotNull
+	String USER_GROUPS_WORKSPACE_FOLDER = "user_groups";
 
-    @NotNull
-    File getLocationOfFolder(@NotNull String folderName);
+	@NotNull
+	String REVISIONS_WORKSPACE_FOLDER = "revisions";
 
-    @NotNull
-    File getLocationOfFolderIfExists(@NotNull String folderName) throws FileNotFoundException;
+	@NotNull
+	String TEAMS_WORKSPACE_FOLDER = "teams";
 
-    @NotNull
-    File getWorkspaceRoot();
+	@NotNull
+	IWorkspace getWorkspace();
 
-    @NotNull
-    File getUserWorkspaceLocation();
+	@NotNull
+	File getLocationOfFolder(@NotNull String folderName);
 
-    @NotNull
-    File getVaultWorkspaceLocation();
+	@NotNull
+	File getLocationOfFolderIfExists(@NotNull String folderName) throws FileNotFoundException;
 
-    @NotNull
-    File getEntriesWorkspaceLocation();
+	@NotNull
+	File getWorkspaceRoot();
 
-    @NotNull
-    File getLogsWorkspaceLocation();
+	@NotNull
+	File getUserWorkspaceLocation();
+
+	@NotNull
+	File getVaultWorkspaceLocation();
+
+	@NotNull
+	File getEntriesWorkspaceLocation();
+
+	@NotNull
+	File getLogsWorkspaceLocation();
+
+	@NotNull
+	File getRevisionsWorkspaceLocation();
+
+	@NotNull
+	File getUserGroupsWorkspaceLocation();
+
+	@NotNull
+	File getTeamsWorkspaceLocation();
 }

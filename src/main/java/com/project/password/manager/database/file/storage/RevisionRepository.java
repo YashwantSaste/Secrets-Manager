@@ -6,20 +6,21 @@ import java.util.List;
 
 import com.project.password.manager.logging.ITransactionLogger;
 import com.project.password.manager.model.database.file.storage.Revision;
+import com.project.password.manager.workspace.IWorkspaceLocator;
 
 import jakarta.validation.constraints.NotNull;
 
 public class RevisionRepository extends FileStorageRepository<Revision, String> {
 
-	private static final String REVISIONS_WORKSPACE_FOLDER = "revisions";
-
-	public RevisionRepository(@NotNull File workspace, @NotNull ITransactionLogger transactionLogger) {
-		super(new File(workspace, REVISIONS_WORKSPACE_FOLDER), transactionLogger);
+	public RevisionRepository(@NotNull IWorkspaceLocator workspaceLocator,
+			@NotNull ITransactionLogger transactionLogger) {
+		super(workspaceLocator, transactionLogger);
 	}
 
 	@Override
 	protected File resolveEntityDirectoryInFileSystem(String id) {
 		String[] parts = id.split("#");
+		File workspace = getLocator().getWorkspaceRoot();
 		if (parts.length == 3) {
 			String simpleName = parts[0].substring(parts[0].lastIndexOf('.') + 1);
 			return new File(workspace, simpleName + File.separator + parts[1] + File.separator + parts[2]);
@@ -40,7 +41,7 @@ public class RevisionRepository extends FileStorageRepository<Revision, String> 
 	@NotNull
 	public List<Revision> getRevisionsByEntityId(@NotNull String entityClass, @NotNull String entityId) {
 		String simpleName = entityClass.substring(entityClass.lastIndexOf('.') + 1);
-		File entityDirectory = new File(workspace, simpleName + File.separator + entityId);
+		File entityDirectory = new File(getLocator().getWorkspaceRoot(), simpleName + File.separator + entityId);
 		List<Revision> result = new ArrayList<>();
 		if (!entityDirectory.exists() || !entityDirectory.isDirectory()) {
 			return result;
