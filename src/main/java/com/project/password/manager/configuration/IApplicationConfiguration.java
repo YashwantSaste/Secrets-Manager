@@ -46,7 +46,4 @@ public interface IApplicationConfiguration {
 
 	boolean includeDatabaseTransactions();
 
-	boolean enableCustomPermissions();
-
-	boolean enableCustomAppRoles();
 }

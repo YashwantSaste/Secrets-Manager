@@ -8,8 +8,6 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.SerializationFeature;
 import com.fasterxml.jackson.databind.module.SimpleModule;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
-import com.project.password.manager.model.CustomRole;
-import com.project.password.manager.model.ICustomRole;
 import com.project.password.manager.model.IEntry;
 import com.project.password.manager.model.ILogin;
 import com.project.password.manager.model.IMetadata;
@@ -28,8 +26,6 @@ import com.project.password.manager.model.payload.Entry;
 import com.project.password.manager.model.payload.Login;
 import com.project.password.manager.model.payload.Note;
 import com.project.password.manager.model.payload.Tag;
-import com.project.password.manager.permission.BasePermission;
-import com.project.password.manager.permission.IBasePermission;
 
 public final class ModelObjectMapperFactory {
 
@@ -51,9 +47,7 @@ public final class ModelObjectMapperFactory {
 		module.addAbstractTypeMapping(ITag.class, Tag.class);
 		module.addAbstractTypeMapping(IMetadata.class, Metadata.class);
 		module.addAbstractTypeMapping(ITeam.class, Team.class);
-		module.addAbstractTypeMapping(ICustomRole.class, CustomRole.class);
 		module.addAbstractTypeMapping(IUserGroup.class, UserGroup.class);
-		module.addAbstractTypeMapping(IBasePermission.class, BasePermission.class);
 		mapper.registerModule(module);
 		return mapper;
 	}

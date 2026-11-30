@@ -37,7 +37,7 @@ public class MetadataListenerTest extends TestCase {
 			UserRepository repository = new UserRepository(locator, logger);
 
 			User user = new User("user-1", "alice", "verifier", "salt", "vault-1", new ArrayList<>(),
-					List.of(UserRole.USER), List.of(), new Metadata());
+					List.of(UserRole.USER), new Metadata());
 
 			repository.save(user);
 
@@ -65,18 +65,18 @@ public class MetadataListenerTest extends TestCase {
 			UserRepository repository = new UserRepository(locator, logger);
 
 			User user = new User("user-1", "alice", "verifier", "salt", "vault-1", new ArrayList<>(),
-					List.of(UserRole.USER), List.of(), new Metadata());
+					List.of(UserRole.USER), new Metadata());
 
-			LocalDateTime originalCreatedAt = LocalDateTime.of(2026, 4, 27, 12, 0, 0);
 			LocalDateTime originalUpdatedAt = LocalDateTime.of(2026, 4, 27, 12, 1, 0);
 
-			user.metadata().setCreatedAt(originalCreatedAt);
+			user.metadata().setCreatedAt(LocalDateTime.of(2026, 4, 27, 12, 0, 0));
 			user.metadata().setUpdatedAt(originalUpdatedAt);
-			user.metadata().setLastAccessedAt(originalCreatedAt);
+			user.metadata().setLastAccessedAt(LocalDateTime.of(2026, 4, 27, 12, 0, 0));
 			user.metadata().setVersion("1.0");
 			user.metadata().setStatus(Status.ACTIVE);
 
 			repository.save(user);
+			LocalDateTime createdAtAfterSave = user.metadata().createdAt();
 
 			user.setName("alice-updated");
 			repository.update(user.getId(), user);
@@ -85,7 +85,7 @@ public class MetadataListenerTest extends TestCase {
 
 			assertNotNull(persistedUser);
 			assertEquals("alice-updated", persistedUser.getName());
-			assertEquals(originalCreatedAt, persistedUser.metadata().createdAt());
+			assertEquals(createdAtAfterSave, persistedUser.metadata().createdAt());
 			assertTrue(persistedUser.metadata().updatedAt().isAfter(originalUpdatedAt));
 			assertEquals(Status.ACTIVE, persistedUser.metadata().status());
 

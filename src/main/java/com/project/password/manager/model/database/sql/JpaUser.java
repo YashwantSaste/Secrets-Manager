@@ -5,7 +5,6 @@ import java.util.List;
 
 import jakarta.validation.constraints.NotNull;
 
-import com.project.password.manager.model.ICustomRole;
 import com.project.password.manager.model.IMetadata;
 import com.project.password.manager.model.IUser;
 import com.project.password.manager.model.IVault;
@@ -160,16 +159,4 @@ public class JpaUser implements IUser {
 		this.roles = new ArrayList<>(roles);
 	}
 
-	@Override
-	@NotNull
-	public List<ICustomRole> getCustomRoles() {
-		// TODO Auto-generated method stub
-		return null;
-	}
-
-	@Override
-	public void setCustomRoles(@NotNull List<ICustomRole> customRoles) {
-		// TODO Auto-generated method stub
-
-	}
 }

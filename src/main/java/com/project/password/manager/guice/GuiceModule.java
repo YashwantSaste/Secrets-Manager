@@ -28,9 +28,6 @@ import com.project.password.manager.cli.commands.auth.WhoAmICommand;
 import com.project.password.manager.cli.commands.config.ConfigGetCommand;
 import com.project.password.manager.cli.commands.config.ConfigListCommand;
 import com.project.password.manager.cli.commands.config.ConfigSetCommand;
-import com.project.password.manager.cli.commands.customization.role.CustomRoleCreateCommand;
-import com.project.password.manager.cli.commands.customization.role.CustomRoleGetCommand;
-import com.project.password.manager.cli.commands.customization.role.CustomRoleListCommand;
 import com.project.password.manager.cli.commands.entry.EntryCreateCommand;
 import com.project.password.manager.cli.commands.entry.EntryDeleteCommand;
 import com.project.password.manager.cli.commands.entry.EntryGetCommand;
@@ -65,9 +62,6 @@ import com.project.password.manager.cli.handlers.auth.WhoAmICommandHandler;
 import com.project.password.manager.cli.handlers.config.ConfigGetCommandHandler;
 import com.project.password.manager.cli.handlers.config.ConfigListCommandHandler;
 import com.project.password.manager.cli.handlers.config.ConfigSetCommandHandler;
-import com.project.password.manager.cli.handlers.customization.role.CustomRoleCreateCommandHandler;
-import com.project.password.manager.cli.handlers.customization.role.CustomRoleGetCommandHandler;
-import com.project.password.manager.cli.handlers.customization.role.CustomRoleListCommandHandler;
 import com.project.password.manager.cli.handlers.entry.EntryCreateCommandHandler;
 import com.project.password.manager.cli.handlers.entry.EntryDeleteCommandHandler;
 import com.project.password.manager.cli.handlers.entry.EntryGetCommandHandler;
@@ -126,7 +120,6 @@ import com.project.password.manager.logging.ITransactionLogger;
 import com.project.password.manager.logging.WorkspaceTransactionLogger;
 import com.project.password.manager.middleware.RequireAuthorization;
 import com.project.password.manager.middleware.TokenAuthorizationInterceptor;
-import com.project.password.manager.model.ICustomRole;
 import com.project.password.manager.model.IMetadata;
 import com.project.password.manager.model.ITeam;
 import com.project.password.manager.model.IToken;
@@ -143,7 +136,6 @@ import com.project.password.manager.model.database.sql.JpaUser;
 import com.project.password.manager.model.database.sql.JpaVault;
 import com.project.password.manager.model.entry.EncryptedEntryRecord;
 import com.project.password.manager.service.AuthService;
-import com.project.password.manager.service.CustomRoleService;
 import com.project.password.manager.service.EntryService;
 import com.project.password.manager.service.OAuth2LoginService;
 import com.project.password.manager.service.TeamService;
@@ -269,7 +261,7 @@ public class GuiceModule extends AbstractModule {
 	@Provides
 	@Singleton
 	UserService provideUserService(DataRepository<IUser, String> userRepository, TokenService tokenService,
-			PersistenceListenerFactory listenerFactory, CustomRoleService customRoleService) {
+			PersistenceListenerFactory listenerFactory) {
 		return new UserService(userRepository, tokenService, listenerFactory);
 	}
 
@@ -389,13 +381,6 @@ public class GuiceModule extends AbstractModule {
 
 	@Provides
 	@Singleton
-	CustomRoleService provideCustomRoleService(DataRepository<ICustomRole, String> customRoleRepository,
-			DataRepository<IUser, String> userDataRepository, IEntityEventSupport eventSupport) {
-		return new CustomRoleService(customRoleRepository, userDataRepository, eventSupport);
-	}
-
-	@Provides
-	@Singleton
 	UserGroupService provideUserGroupService(DataRepository<IUserGroup, String> userGroupRepository,
 			DataRepository<IUser, String> userRepository, IEntityEventSupport eventSupport) {
 		return new UserGroupService(userGroupRepository, userRepository, eventSupport);
@@ -448,9 +433,6 @@ public class GuiceModule extends AbstractModule {
 				.register(EntryUpdateCommand.class, EntryUpdateCommandHandler.class)
 				.register(EntryDeleteCommand.class, EntryDeleteCommandHandler.class)
 				.register(EntrySearchCommand.class, EntrySearchCommandHandler.class)
-				.register(CustomRoleListCommand.class, CustomRoleListCommandHandler.class)
-				.register(CustomRoleGetCommand.class, CustomRoleGetCommandHandler.class)
-				.register(CustomRoleCreateCommand.class, CustomRoleCreateCommandHandler.class)
 				.register(UserGroupListCommand.class, UserGroupListCommandHandler.class)
 				.register(UserGroupGetCommand.class, UserGroupGetCommandHandler.class)
 				.register(UserGroupCreateCommand.class, UserGroupCreateCommandHandler.class)

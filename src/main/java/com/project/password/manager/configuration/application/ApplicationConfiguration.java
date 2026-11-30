@@ -43,16 +43,6 @@ public class ApplicationConfiguration implements IApplicationConfiguration {
 	}
 
 	@Override
-	public boolean enableCustomPermissions() {
-		return reader.readPropertyAsBoolean(ApplicationProperties.PROPERTY_APP_CUSTOM_PERMISSIONS_ENABLED, false);
-	}
-
-	@Override
-	public boolean enableCustomAppRoles() {
-		return reader.readPropertyAsBoolean(ApplicationProperties.PROPERTY_APP_CUSTOM_ROLES_ENABLED, false);
-	}
-
-	@Override
 	@NotNull
 	public ApplicationEnvironment environment() {
 		String env = reader.readPropertyAsString(ApplicationProperties.PROPERTY_APP_ENV);

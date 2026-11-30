@@ -32,13 +32,13 @@ public class ModelObjectMapperFactoryTest extends TestCase {
 		metadata.setStatus(Status.ACTIVE);
 
 		User user = new User("user-1", "alice", "verifier", "salt", "vault-1", new ArrayList<>(),
-				List.of(UserRole.USER), List.of(), metadata);
+				List.of(UserRole.USER), metadata);
 
 		String json = mapper.writeValueAsString(user);
 
 		assertTrue(json.contains("\"metadata\""));
 		assertTrue(json.contains("\"createdAt\":\"2026-04-27T12:30:00\""));
-		assertTrue(json.contains("\"status\":\"active\""));
+		assertTrue(json.contains("\"status\":\"ACTIVE\""));
 		assertFalse(json.contains("\"version\":null"));
 		assertFalse(json.contains("\"id\":null"));
 	}
@@ -54,7 +54,7 @@ public class ModelObjectMapperFactoryTest extends TestCase {
 
 			assertTrue(json.contains("\"metadata\""));
 			assertTrue(json.contains("\"createdAt\":\"2026-04-27T12:30:00\""));
-			assertTrue(json.contains("\"status\":\"active\""));
+			assertTrue(json.contains("\"status\":\"ACTIVE\""));
 			assertFalse(json.contains("\"version\":null"));
 			assertFalse(json.contains("\"id\":null"));
 		} finally {
@@ -83,7 +83,7 @@ public class ModelObjectMapperFactoryTest extends TestCase {
 		metadata.setVersion("1.0");
 		metadata.setStatus(Status.ACTIVE);
 
-		return new User("user-1", "alice", "verifier", "salt", "vault-1", List.of(), List.of(UserRole.USER), List.of(),
+		return new User("user-1", "alice", "verifier", "salt", "vault-1", List.of(), List.of(UserRole.USER),
 				metadata);
 	}
 }

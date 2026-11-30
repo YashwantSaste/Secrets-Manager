@@ -5,7 +5,6 @@ import java.util.List;
 import org.jetbrains.annotations.Nullable;
 
 import com.project.password.manager.cli.runtime.CliTheme;
-import com.project.password.manager.model.ICustomRole;
 import com.project.password.manager.model.ITeam;
 import com.project.password.manager.model.IUser;
 import com.project.password.manager.model.IUserGroup;
@@ -71,26 +70,6 @@ public final class CliViewPrinter {
 		return section(CliTheme.badge("team") + "  " + CliTheme.title(team.name()), field("team", team.name()),
 				field("owners", joinValues(team.owners())), field("members", joinValues(team.memebers())),
 				field("default vault", valueOrDash(team.getDefaultVaultId())));
-	}
-
-	@NotNull
-	public static String formatRoles(@NotNull List<ICustomRole> roles) {
-		if (roles.isEmpty()) {
-			return CliTheme.muted("No roles found.");
-		}
-		StringBuilder builder = new StringBuilder();
-		for (ICustomRole role : roles) {
-			appendSection(builder, formatRole(role));
-		}
-		return builder.toString();
-	}
-
-	@NotNull
-	public static String formatRole(@NotNull ICustomRole role) {
-		return section(CliTheme.badge("role") + "  " + CliTheme.title(role.roleName()), field("role", role.roleName()),
-				field("roleId", valueOrDash(role.getId())),
-				field("scope", role.scope().getType().name() + ":" + valueOrDash(role.scope().getScopeId())),
-				field("can", formatPermission(role)));
 	}
 
 	@NotNull
@@ -240,12 +219,6 @@ public final class CliViewPrinter {
 			builder.append(role.name());
 		}
 		return builder.toString();
-	}
-
-	@NotNull
-	private static String formatPermission(@NotNull ICustomRole role) {
-		return "read=" + role.permission().can().read() + ", create=" + role.permission().can().create() + ", modify="
-				+ role.permission().can().modify() + ", delete=" + role.permission().can().delete();
 	}
 
 	@NotNull
