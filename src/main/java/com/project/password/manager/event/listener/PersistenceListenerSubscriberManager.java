@@ -14,7 +14,7 @@ import com.google.inject.Singleton;
 public class PersistenceListenerSubscriberManager implements IPersistenceListenerSubscriberManager {
 
     @NotNull
-    private static final Set<IEventListener> subscribedListeners = ConcurrentHashMap.newKeySet();
+    private final Set<IEventListener> subscribedListeners = ConcurrentHashMap.newKeySet();
 
     @Inject
     public PersistenceListenerSubscriberManager() {

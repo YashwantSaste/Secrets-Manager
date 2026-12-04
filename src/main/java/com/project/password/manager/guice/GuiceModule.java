@@ -109,14 +109,11 @@ import com.project.password.manager.database.EntryDataRepository;
 import com.project.password.manager.database.EntryStorageKey;
 import com.project.password.manager.encryption.AesGcmEncryptionService;
 import com.project.password.manager.encryption.IEncryptionService;
-import com.project.password.manager.event.EventLogger;
-import com.project.password.manager.event.IEntityEventSupport;
-import com.project.password.manager.event.listener.EventListenerProvider;
-import com.project.password.manager.event.listener.EventLoggingListener;
 import com.project.password.manager.event.listener.IEventListener;
-import com.project.password.manager.event.listener.IEventListenerProvider;
 import com.project.password.manager.event.listener.PersistenceListenerFactory;
 import com.project.password.manager.logging.ITransactionLogger;
+import com.project.password.manager.logging.IEventLogger;
+import com.project.password.manager.logging.Log4jEventLogger;
 import com.project.password.manager.logging.WorkspaceTransactionLogger;
 import com.project.password.manager.middleware.RequireAuthorization;
 import com.project.password.manager.middleware.TokenAuthorizationInterceptor;
@@ -161,7 +158,6 @@ public class GuiceModule extends AbstractModule {
 		bind(IConfiguration.class).toInstance(configuration);
 		bind(IWorkspace.class).to(Workspace.class).in(Singleton.class);
 		bind(IWorkspaceLocator.class).to(WorkspaceLocator.class).in(Singleton.class);
-		bind(IEventListenerProvider.class).to(EventListenerProvider.class).in(Singleton.class);
 		bind(CliSession.class).in(Singleton.class);
 		bind(CliOutput.class).to(ConsoleCliOutput.class).in(Singleton.class);
 		requestInjection(authorizationInterceptor);
@@ -221,14 +217,14 @@ public class GuiceModule extends AbstractModule {
 
 	@Provides
 	@Singleton
-	DataRepository<IUser, String> provideUserRepository(IConfiguration configuration, IWorkspaceLocator locator) {
-		return new DataRepositoryFactory(configuration, locator).getRepository(IUser.class, String.class);
+	DataRepository<IUser, String> provideUserRepository(IConfiguration configuration, IWorkspaceLocator locator, ITransactionLogger logger) {
+		return new DataRepositoryFactory(configuration, locator, logger).getRepository(IUser.class, String.class);
 	}
 
 	@Provides
 	@Singleton
-	DataRepository<IToken, String> provideTokenRepository(IConfiguration configuration, IWorkspaceLocator locator) {
-		return new DataRepositoryFactory(configuration, locator).getRepository(IToken.class, String.class);
+	DataRepository<IToken, String> provideTokenRepository(IConfiguration configuration, IWorkspaceLocator locator, ITransactionLogger logger) {
+		return new DataRepositoryFactory(configuration, locator, logger).getRepository(IToken.class, String.class);
 	}
 
 	@Provides
@@ -240,22 +236,15 @@ public class GuiceModule extends AbstractModule {
 	@Provides
 	@Singleton
 	DataRepository<IVault, String> provideVaultRepository(@NotNull IConfiguration configuration,
-			IWorkspaceLocator locator) {
-		return new DataRepositoryFactory(configuration, locator).getRepository(IVault.class, String.class);
+			IWorkspaceLocator locator, ITransactionLogger logger) {
+		return new DataRepositoryFactory(configuration, locator, logger).getRepository(IVault.class, String.class);
 	}
 
 	@Provides
 	@Singleton
-	EntryDataRepository provideEntryRepository(IConfiguration configuration, IWorkspaceLocator locator) {
-		return (EntryDataRepository) new DataRepositoryFactory(configuration, locator)
+	EntryDataRepository provideEntryRepository(IConfiguration configuration, IWorkspaceLocator locator, ITransactionLogger logger) {
+		return (EntryDataRepository) new DataRepositoryFactory(configuration, locator, logger)
 				.getRepository(EncryptedEntryRecord.class, EntryStorageKey.class);
-	}
-
-	@Provides
-	@Singleton
-	ITransactionLogger provideTransactionLogger(IConfiguration configuration) {
-		return new WorkspaceTransactionLogger(configuration.applicationConfiguration(),
-				Workspace.getInstance().getRoot());
 	}
 
 	@Provides
@@ -308,14 +297,8 @@ public class GuiceModule extends AbstractModule {
 
 	@Provides
 	@Singleton
-	EventLogger provideEventLogger(ITransactionLogger transactionLogger) {
-		return new EventLogger(transactionLogger);
-	}
-
-	@ProvidesIntoSet
-	@Singleton
-	IEventListener provideEventLoggingListener(EventLogger eventLogger) {
-		return new EventLoggingListener(eventLogger);
+	IEventLogger provideEventLogger() {
+		return new Log4jEventLogger();
 	}
 
 	@Provides
@@ -349,8 +332,10 @@ public class GuiceModule extends AbstractModule {
 
 	@Provides
 	@Singleton
-	PersistenceListenerFactory providePersistenceListenerFactory(IEventListenerProvider listenerProvider) {
-		return new PersistenceListenerFactory(listenerProvider);
+	PersistenceListenerFactory providePersistenceListenerFactory(IEventLogger eventLogger) {
+		return new PersistenceListenerFactory(new com.project.password.manager.event.listener.PersistenceListenerSubscriberManager(),
+				new com.project.password.manager.event.EntitySnapshotter(ModelObjectMapperFactory.create()),
+				new com.project.password.manager.event.EntityEventFactory(com.project.password.manager.event.EntityChangeDetector.getDefault()), eventLogger);
 	}
 
 	@Provides
@@ -375,15 +360,9 @@ public class GuiceModule extends AbstractModule {
 
 	@Provides
 	@Singleton
-	ITransactionLogger provideTransactionLogger(IApplicationConfiguration appConfiguration) {
-		return new WorkspaceTransactionLogger(appConfiguration, Workspace.getInstance().getRoot());
-	}
-
-	@Provides
-	@Singleton
 	UserGroupService provideUserGroupService(DataRepository<IUserGroup, String> userGroupRepository,
-			DataRepository<IUser, String> userRepository, IEntityEventSupport eventSupport) {
-		return new UserGroupService(userGroupRepository, userRepository, eventSupport);
+			DataRepository<IUser, String> userRepository, PersistenceListenerFactory listenerFactory) {
+		return new UserGroupService(userGroupRepository, userRepository, listenerFactory);
 	}
 
 	@Provides

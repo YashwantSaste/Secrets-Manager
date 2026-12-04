@@ -44,9 +44,14 @@ public class DataRepositoryFactory {
 	private final IWorkspaceLocator locator;
 
 	public DataRepositoryFactory(@NotNull IConfiguration configuration, @NotNull IWorkspaceLocator locator) {
+		this(configuration, locator, new WorkspaceTransactionLogger(configuration.applicationConfiguration(),
+				Workspace.getInstance().getRoot()));
+	}
+
+	public DataRepositoryFactory(@NotNull IConfiguration configuration, @NotNull IWorkspaceLocator locator,
+			@NotNull ITransactionLogger transactionLogger) {
 		databaseConfiguration = configuration.databaseConfiguration();
-		transactionLogger = new WorkspaceTransactionLogger(configuration.applicationConfiguration(),
-				Workspace.getInstance().getRoot());
+		this.transactionLogger = transactionLogger;
 		this.locator = locator;
 	}
 

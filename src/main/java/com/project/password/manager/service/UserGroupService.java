@@ -6,7 +6,9 @@ import java.util.List;
 import jakarta.validation.constraints.NotNull;
 
 import com.project.password.manager.database.DataRepository;
-import com.project.password.manager.event.IEntityEventSupport;
+import com.project.password.manager.event.EventType;
+import com.project.password.manager.event.listener.IPersistenceEventListener;
+import com.project.password.manager.event.listener.PersistenceListenerFactory;
 import com.project.password.manager.exceptions.EntityNotFoundException;
 import com.project.password.manager.guice.Platform;
 import com.project.password.manager.model.IUser;
@@ -21,13 +23,13 @@ public class UserGroupService {
 	@NotNull
 	private final DataRepository<IUser, String> userRepository;
 	@NotNull
-	private final IEntityEventSupport eventSupport;
+	private final PersistenceListenerFactory listenerFactory;
 
 	public UserGroupService(@NotNull DataRepository<IUserGroup, String> userGroupRepository,
-			@NotNull DataRepository<IUser, String> userRepository, @NotNull IEntityEventSupport eventSupport) {
+			@NotNull DataRepository<IUser, String> userRepository, @NotNull PersistenceListenerFactory listenerFactory) {
 		this.userGroupRepository = userGroupRepository;
 		this.userRepository = userRepository;
-		this.eventSupport = eventSupport;
+		this.listenerFactory = listenerFactory;
 	}
 
 	@NotNull
@@ -45,7 +47,8 @@ public class UserGroupService {
 		group.setName(normalizedGroupName);
 		group.setUsers(distinct(userIds));
 		userGroupRepository.save(group);
-		eventSupport.publishCreated(group);
+		IPersistenceEventListener<IUserGroup> listener = listenerFactory.create(group, EventType.CREATE);
+		listener.onEvent(listener.createEvent());
 		return group;
 	}
 
@@ -67,11 +70,11 @@ public class UserGroupService {
 	public IUserGroup addUser(@NotNull String groupId, @NotNull String userId) {
 		UserValidationUtils.requireUser(userRepository, userId);
 		IUserGroup group = getGroup(groupId);
-		IUserGroup before = eventSupport.snapshot(group);
 		if (!group.getUsers().contains(userId)) {
+			IPersistenceEventListener<IUserGroup> listener = listenerFactory.create(group, EventType.UPDATE);
 			group.getUsers().add(userId);
 			userGroupRepository.update(groupId, group);
-			eventSupport.publishUpdated(before, group);
+			listener.onUpdate(group);
 		}
 		return group;
 	}
@@ -79,10 +82,10 @@ public class UserGroupService {
 	@NotNull
 	public IUserGroup removeUser(@NotNull String groupId, @NotNull String userId) {
 		IUserGroup group = getGroup(groupId);
-		IUserGroup before = eventSupport.snapshot(group);
 		if (group.getUsers().remove(userId)) {
+			IPersistenceEventListener<IUserGroup> listener = listenerFactory.create(group, EventType.UPDATE);
 			userGroupRepository.update(groupId, group);
-			eventSupport.publishUpdated(before, group);
+			listener.onUpdate(group);
 		}
 		return group;
 	}
@@ -90,7 +93,8 @@ public class UserGroupService {
 	public void deleteGroup(@NotNull String groupId) {
 		IUserGroup group = getGroup(groupId);
 		userGroupRepository.delete(groupId);
-		eventSupport.publishDeleted(group);
+		IPersistenceEventListener<IUserGroup> listener = listenerFactory.create(group, EventType.DELETE);
+		listener.onEvent(listener.createEvent());
 	}
 
 	@NotNull

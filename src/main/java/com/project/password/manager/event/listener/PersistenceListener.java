@@ -11,8 +11,7 @@ import com.project.password.manager.event.EntityEventFactory;
 import com.project.password.manager.event.EntitySnapshotter;
 import com.project.password.manager.event.EventType;
 import com.project.password.manager.event.IEvent;
-import com.project.password.manager.logging.IPersistenceLogger;
-import com.project.password.manager.logging.PersistenceLogger;
+import com.project.password.manager.logging.IEventLogger;
 import com.project.password.manager.model.IEntity;
 import com.project.password.manager.util.ModelObjectMapperFactory;
 
@@ -27,24 +26,32 @@ public class PersistenceListener<T extends IEntity> implements IPersistenceEvent
     @NotNull
     private final EntityEventFactory eventFactory;
     @NotNull
-    private final IPersistenceLogger logger = new PersistenceLogger();
+    private final IPersistenceListenerSubscriberManager manager;
     @NotNull
-    private final IPersistenceListenerSubscriberManager manager = new PersistenceListenerSubscriberManager();
+    private final IEventLogger eventLogger;
 
     public PersistenceListener(@NotNull T entity, @NotNull EventType type) {
-        this(entity, type, getSnapShotter(), getFactory());
+        this(entity, type, getSnapShotter(), getFactory(), new PersistenceListenerSubscriberManager(), new com.project.password.manager.logging.Log4jEventLogger());
     }
 
     public PersistenceListener(@NotNull T entity, @NotNull EventType type, @NotNull EntitySnapshotter snapshotter, @NotNull EntityEventFactory eventFactory) {
+        this(entity, type, snapshotter, eventFactory, new PersistenceListenerSubscriberManager(), new com.project.password.manager.logging.Log4jEventLogger());
+    }
+
+    public PersistenceListener(@NotNull T entity, @NotNull EventType type, @NotNull EntitySnapshotter snapshotter,
+            @NotNull EntityEventFactory eventFactory, @NotNull IPersistenceListenerSubscriberManager manager) {
+        this(entity, type, snapshotter, eventFactory, manager, new com.project.password.manager.logging.Log4jEventLogger());
+    }
+
+    public PersistenceListener(@NotNull T entity, @NotNull EventType type, @NotNull EntitySnapshotter snapshotter,
+            @NotNull EntityEventFactory eventFactory, @NotNull IPersistenceListenerSubscriberManager manager,
+            @NotNull IEventLogger eventLogger) {
         this.entity = entity;
         this.type = type;
         this.eventFactory = eventFactory;
+        this.manager = manager;
+        this.eventLogger = eventLogger;
         beforeSnapshot = type == EventType.UPDATE ? snapshotter.snapshot(entity) : null;
-    }
-
-    @NotNull
-    protected IPersistenceLogger getLogger() {
-        return logger;
     }
 
     @NotNull
@@ -114,6 +121,7 @@ public class PersistenceListener<T extends IEntity> implements IPersistenceEvent
 
     @Override
     public void onEvent(@NotNull IEvent event) {
+        eventLogger.logEvent(event, event.type() == EventType.DELETE ? "WARN" : "INFO");
         for (IEventListener listener : manager.getSubscribedListeners()) {
             listener.onEvent(event);
         }
