@@ -118,12 +118,6 @@ public class MetadataListenerTest extends TestCase {
 
 			@Override
 			@NotNull
-			public File getEntriesWorkspaceLocation() {
-				return new File(workspaceRoot, ENTRIES_WORKSPACE_FOLDER);
-			}
-
-			@Override
-			@NotNull
 			public File getLogsWorkspaceLocation() {
 				return new File(workspaceRoot, LOGS_WORKSPACE_FOLDER);
 			}

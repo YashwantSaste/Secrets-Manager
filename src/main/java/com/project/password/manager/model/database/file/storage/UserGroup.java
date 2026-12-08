@@ -15,6 +15,7 @@ public class UserGroup implements IUserGroup, IFileStorableEntity {
 	private String id;
 	private String name;
 	private List<String> users;
+	private String keySalt;
 	private IMetadata metadata = new Metadata();
 
 	public UserGroup() {
@@ -49,6 +50,12 @@ public class UserGroup implements IUserGroup, IFileStorableEntity {
 	}
 
 	@Override
+	@NotNull
+	public String getKeySalt() {
+		return keySalt == null ? "" : keySalt;
+	}
+
+	@Override
 	public void setId(@NotNull String id) {
 		this.id = id;
 	}
@@ -61,6 +68,11 @@ public class UserGroup implements IUserGroup, IFileStorableEntity {
 	@Override
 	public void setUsers(@NotNull List<String> users) {
 		this.users = new ArrayList<>(users);
+	}
+
+	@Override
+	public void setKeySalt(@NotNull String keySalt) {
+		this.keySalt = keySalt;
 	}
 
 	@Override

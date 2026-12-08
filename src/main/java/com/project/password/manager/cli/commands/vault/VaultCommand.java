@@ -8,6 +8,7 @@ import picocli.CommandLine.Command;
 		VaultListCommand.class,
 		VaultCreateCommand.class,
 		VaultDefaultCommand.class,
+		VaultRoleCommand.class,
 		picocli.CommandLine.HelpCommand.class })
 public class VaultCommand implements Runnable {
 

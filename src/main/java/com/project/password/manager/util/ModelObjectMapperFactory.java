@@ -14,14 +14,18 @@ import com.project.password.manager.model.IMetadata;
 import com.project.password.manager.model.INote;
 import com.project.password.manager.model.ITag;
 import com.project.password.manager.model.ITeam;
+import com.project.password.manager.model.IRole;
 import com.project.password.manager.model.IUser;
 import com.project.password.manager.model.IUserGroup;
 import com.project.password.manager.model.IVault;
 import com.project.password.manager.model.database.file.storage.Metadata;
 import com.project.password.manager.model.database.file.storage.Team;
+import com.project.password.manager.model.database.file.storage.Role;
 import com.project.password.manager.model.database.file.storage.User;
 import com.project.password.manager.model.database.file.storage.UserGroup;
 import com.project.password.manager.model.database.file.storage.Vault;
+import com.project.password.manager.permission.management.IPermission;
+import com.project.password.manager.permission.management.Permission;
 import com.project.password.manager.model.payload.Entry;
 import com.project.password.manager.model.payload.Login;
 import com.project.password.manager.model.payload.Note;
@@ -48,6 +52,8 @@ public final class ModelObjectMapperFactory {
 		module.addAbstractTypeMapping(IMetadata.class, Metadata.class);
 		module.addAbstractTypeMapping(ITeam.class, Team.class);
 		module.addAbstractTypeMapping(IUserGroup.class, UserGroup.class);
+		module.addAbstractTypeMapping(IRole.class, Role.class);
+		module.addAbstractTypeMapping(IPermission.class, Permission.class);
 		mapper.registerModule(module);
 		return mapper;
 	}

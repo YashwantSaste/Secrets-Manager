@@ -4,6 +4,7 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
+import java.util.Base64;
 
 import org.jetbrains.annotations.Nullable;
 
@@ -14,15 +15,24 @@ import com.project.password.manager.encryption.IEncryptionService;
 import com.project.password.manager.event.EventType;
 import com.project.password.manager.event.listener.IPersistenceEventListener;
 import com.project.password.manager.event.listener.PersistenceListenerFactory;
+import com.project.password.manager.exceptions.AccessDeniedException;
 import com.project.password.manager.exceptions.EntityNotFoundException;
 import com.project.password.manager.exceptions.UserNotFoundException;
 import com.project.password.manager.guice.Platform;
 import com.project.password.manager.model.ITeam;
 import com.project.password.manager.model.IUser;
+import com.project.password.manager.model.IUserGroup;
 import com.project.password.manager.model.IVault;
 import com.project.password.manager.model.Status;
 import com.project.password.manager.model.VaultPayload;
 import com.project.password.manager.model.VaultScope;
+import com.project.password.manager.model.IRole;
+import com.project.password.manager.model.database.file.storage.Role;
+import com.project.password.manager.permission.management.Permission;
+import com.project.password.manager.scope.TeamScope;
+import com.project.password.manager.scope.UserGroupScope;
+import com.project.password.manager.scope.UserScope;
+import com.project.password.manager.util.KeyGenerator;
 
 import jakarta.validation.constraints.NotNull;
 
@@ -31,6 +41,8 @@ public class VaultService {
 	private final DataRepository<IVault, String> vaultRepository;
 	@NotNull
 	private final DataRepository<IUser, String> userRepository;
+	@NotNull
+	private final DataRepository<IUserGroup, String> groupRepository;
 	@NotNull
 	private final IEncryptionService encryptionService;
 	@NotNull
@@ -41,19 +53,25 @@ public class VaultService {
 	private final TeamService teamService;
 	@NotNull
 	private final PersistenceListenerFactory listenerFactory;
+	@NotNull
+	private final VaultPermissionService vaultPermissionService;
 
 	@Inject
 	public VaultService(@NotNull DataRepository<IUser, String> userRepository,
+			@NotNull DataRepository<IUserGroup, String> groupRepository,
 			@NotNull DataRepository<IVault, String> vaultRepository, @NotNull IEncryptionService encryptionService,
 			@NotNull ObjectMapper objectMapper, @NotNull TeamService teamService,
-			@NotNull PersistenceListenerFactory listenerFactory) {
+			@NotNull PersistenceListenerFactory listenerFactory, @NotNull VaultAccessService vaultAccessService,
+			@NotNull VaultPermissionService vaultPermissionService) {
 		this.userRepository = userRepository;
+		this.groupRepository = groupRepository;
 		this.vaultRepository = vaultRepository;
 		this.encryptionService = encryptionService;
 		this.objectMapper = objectMapper;
 		this.teamService = teamService;
-		this.vaultAccessService = new VaultAccessService(vaultRepository, teamService);
+		this.vaultAccessService = vaultAccessService;
 		this.listenerFactory = listenerFactory;
+		this.vaultPermissionService = vaultPermissionService;
 	}
 
 	@NotNull
@@ -110,13 +128,39 @@ public class VaultService {
 	}
 
 	@NotNull
+	public String createGroupVault(@NotNull String actorUserId, @NotNull String groupId, @NotNull String vaultName) {
+		IUserGroup group = groupRepository.findById(groupId);
+		if (group == null) {
+			throw new EntityNotFoundException("User group not found: " + groupId);
+		}
+		if (!group.getUsers().contains(actorUserId)) {
+			throw new AccessDeniedException(
+					"Only group members can create a vault for group " + groupId + ".");
+		}
+		if (group.getKeySalt().isBlank()) {
+			group.setKeySalt(Base64.getEncoder().encodeToString(
+					KeyGenerator.generateKeyFromPassword(UUID.randomUUID().toString()).getEncoded()));
+			groupRepository.update(groupId, group);
+		}
+		IVault vault = createScopedVault(VaultScope.GROUP, groupId, vaultName);
+		vaultPermissionService.addBuiltInRole(vault.getId(), new Role("group-default-" + groupId, "Group member",
+				new UserGroupScope(groupId), Permission.builder().read(true).build()));
+		vaultPermissionService.addBuiltInRole(vault.getId(), new Role("group-manager-" + actorUserId,
+				"Group vault manager", new UserScope(actorUserId),
+				Permission.builder().read(true).create(true).edit(true).delete(true).manageAccess(true).build()));
+		return vault.getId();
+	}
+
+	@NotNull
 	public List<IVault> getTeamVaults(@NotNull String userId, @NotNull String teamId) {
 		ITeam team = teamService.requireTeamAccessibleToUser(teamId, userId);
 		String normalizedTeamId = team.getId().trim();
 		List<IVault> teamVaults = new ArrayList<>();
 		for (IVault vault : vaultRepository.findAll()) {
 			if (vault.getScope() == VaultScope.TEAM && normalizedTeamId.equals(vault.getScopeId().trim())) {
-				teamVaults.add(vault);
+				if (vaultAccessService.hasPermission(userId, vault, VaultAccessService.Action.READ)) {
+					teamVaults.add(vault);
+				}
 			}
 		}
 		return teamVaults;
@@ -153,7 +197,7 @@ public class VaultService {
 			throw new EntityNotFoundException("The default vault with id " + defaultVaultId + " does not exist");
 		}
 
-		return vault;
+		return vaultAccessService.requireUserPermission(userId, vault.getId(), VaultAccessService.Action.READ);
 	}
 
 	@NotNull
@@ -186,6 +230,12 @@ public class VaultService {
 		vault.metadata().setLastAccessedAt(currentTime);
 		vault.setEncryptedBlob(encryptPayload(vault, new VaultPayload()));
 		vaultRepository.save(vault);
+		vaultPermissionService.initializeVault(vaultId);
+		if (scope == VaultScope.TEAM) {
+			IRole teamRole = new Role("team-default-" + scopeId, "Team member", new TeamScope(scopeId),
+					Permission.builder().read(true).build());
+			vaultPermissionService.addBuiltInRole(vaultId, teamRole);
+		}
 		return vault;
 	}
 

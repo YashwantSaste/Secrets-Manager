@@ -68,7 +68,7 @@ public class EntryService {
 	public EntryView createEntry(@NotNull String userId, @NotNull String vaultId, @NotNull EntryUpsertRequest request) {
 		ValidationUtils.validate(request);
 
-		IVault vault = requireVaultAccessibleToUser(userId, vaultId);
+		IVault vault = requireVaultAccessibleToUser(userId, vaultId, VaultAccessService.Action.CREATE);
 		String entryId = UUID.randomUUID().toString();
 		long now = System.currentTimeMillis();
 
@@ -89,7 +89,7 @@ public class EntryService {
 
 	@NotNull
 	public EntryView getEntry(@NotNull String userId, @NotNull String vaultId, @NotNull String entryId) {
-		IVault vault = requireVaultAccessibleToUser(userId, vaultId);
+		IVault vault = requireVaultAccessibleToUser(userId, vaultId, VaultAccessService.Action.READ);
 		EncryptedEntryRecord record = requireRecord(vaultId, entryId);
 		return decryptRecord(vault, record);
 	}
@@ -101,7 +101,7 @@ public class EntryService {
 		List<EntryView> matchedEntries = new ArrayList<>();
 
 		for (String vaultId : vaultIds) {
-			IVault vault = requireVaultAccessibleToUser(userId, vaultId);
+			IVault vault = requireVaultAccessibleToUser(userId, vaultId, VaultAccessService.Action.READ);
 
 			EncryptedEntryRecord record = entryRepository.findById(new EntryStorageKey(vaultId, normalizedReference));
 
@@ -127,7 +127,7 @@ public class EntryService {
 
 	@NotNull
 	public List<EntryView> getEntries(@NotNull String userId, @NotNull String vaultId) {
-		IVault vault = requireVaultAccessibleToUser(userId, vaultId);
+		IVault vault = requireVaultAccessibleToUser(userId, vaultId, VaultAccessService.Action.READ);
 		List<EntryView> entries = new ArrayList<>(loadIndex(vault, vaultId).orderedEntries());
 		entries.sort(ENTRY_RECENCY_COMPARATOR);
 		return Collections.unmodifiableList(entries);
@@ -138,7 +138,7 @@ public class EntryService {
 			@NotNull EntryUpsertRequest request) {
 		ValidationUtils.validate(request);
 
-		IVault vault = requireVaultAccessibleToUser(userId, vaultId);
+		IVault vault = requireVaultAccessibleToUser(userId, vaultId, VaultAccessService.Action.EDIT);
 		EncryptedEntryRecord record = requireRecord(vaultId, entryId);
 
 		IPersistenceEventListener<EncryptedEntryRecord> listener = listenerFactory.create(record, EventType.UPDATE);
@@ -153,7 +153,7 @@ public class EntryService {
 	}
 
 	public void deleteEntry(@NotNull String userId, @NotNull String vaultId, @NotNull String entryId) {
-		requireVaultAccessibleToUser(userId, vaultId);
+		requireVaultAccessibleToUser(userId, vaultId, VaultAccessService.Action.DELETE);
 		EncryptedEntryRecord record = requireRecord(vaultId, entryId);
 		IPersistenceEventListener<EncryptedEntryRecord> listener = listenerFactory.create(record, EventType.DELETE);
 		entryRepository.delete(new EntryStorageKey(vaultId, entryId));
@@ -163,7 +163,7 @@ public class EntryService {
 
 	@NotNull
 	public List<EntryView> searchEntries(@NotNull String userId, @NotNull String vaultId, @NotNull String query) {
-		IVault vault = requireVaultAccessibleToUser(userId, vaultId);
+		IVault vault = requireVaultAccessibleToUser(userId, vaultId, VaultAccessService.Action.READ);
 		String normalizedQuery = normalize(query);
 
 		if (normalizedQuery.isEmpty()) {
@@ -213,8 +213,9 @@ public class EntryService {
 	}
 
 	@NotNull
-	private IVault requireVaultAccessibleToUser(@NotNull String userId, @NotNull String vaultId) {
-		return vaultAccessService.requireUserAccessibleVault(userId, vaultId);
+	private IVault requireVaultAccessibleToUser(@NotNull String userId, @NotNull String vaultId,
+			@NotNull VaultAccessService.Action action) {
+		return vaultAccessService.requireUserPermission(userId, vaultId, action);
 	}
 
 	@NotNull

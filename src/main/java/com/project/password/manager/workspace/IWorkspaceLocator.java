@@ -14,9 +14,6 @@ public interface IWorkspaceLocator {
 	String VAULTS_WORKSPACE_FOLDER = "vaults";
 
 	@NotNull
-	String ENTRIES_WORKSPACE_FOLDER = "entries";
-
-	@NotNull
 	String LOGS_WORKSPACE_FOLDER = "logs";
 
 	@NotNull
@@ -27,6 +24,9 @@ public interface IWorkspaceLocator {
 
 	@NotNull
 	String TEAMS_WORKSPACE_FOLDER = "teams";
+
+	@NotNull
+	String ROLES_WORKSPACE_FOLDER = "roles";
 
 	@NotNull
 	IWorkspace getWorkspace();
@@ -47,9 +47,6 @@ public interface IWorkspaceLocator {
 	File getVaultWorkspaceLocation();
 
 	@NotNull
-	File getEntriesWorkspaceLocation();
-
-	@NotNull
 	File getLogsWorkspaceLocation();
 
 	@NotNull
@@ -60,4 +57,7 @@ public interface IWorkspaceLocator {
 
 	@NotNull
 	File getTeamsWorkspaceLocation();
+
+	@NotNull
+	File getRoleWorkspaceLocation();
 }

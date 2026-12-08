@@ -7,6 +7,7 @@ import java.util.Properties;
 import org.jetbrains.annotations.NotNull;
 
 import com.project.password.manager.configuration.IConfiguration;
+import com.project.password.manager.configuration.IDatabaseConfiguration;
 import com.project.password.manager.configuration.application.ApplicationProperties;
 import com.project.password.manager.configuration.application.Configuration;
 import com.project.password.manager.configuration.application.PropertiesReader;
@@ -20,12 +21,18 @@ public class Workspace implements IWorkspace {
 	private static final String WORKSPACE_DIR = "password-manager";
 	private static final File workspace = new File(USER_HOME_DIR_PATH, WORKSPACE_DIR);
 
+	private final IConfiguration configuration;
 	private static class HOLDER {
 		private static final Workspace instance = new Workspace();
 	}
 
 	public Workspace() {
+		configuration = Configuration.getInstance();
 		log.debug("Workspace instance initialized");
+		IDatabaseConfiguration databaseConfiguration = configuration.databaseConfiguration();
+		if (!databaseConfiguration.databaseEnabled()) {
+			log.warn("Database is not enabled hence using local file system as storage");
+		}
 	}
 
 	@Override
@@ -110,7 +117,7 @@ public class Workspace implements IWorkspace {
 	@Override
 	@NotNull
 	public IConfiguration getConfiguration() {
-		return Configuration.getInstance();
+		return configuration;
 	}
 
 	private static void createPropertiesFile() throws IOException {

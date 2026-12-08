@@ -13,8 +13,10 @@ public class TeamVaultScope extends UserVaultScope {
 	public TeamVaultScope(@NotNull String teamVaultId) {
 		super(teamVaultId);
 		this.teamVaultId = teamVaultId;
+		validateScope((IVault) super.getScopedEntity());
 	}
 
+	@Override
 	protected void validateScope(@NotNull IVault vault) {
 		boolean isTeamVault = vault.getScope().equals(VaultScope.TEAM);
 		if (!isTeamVault) {

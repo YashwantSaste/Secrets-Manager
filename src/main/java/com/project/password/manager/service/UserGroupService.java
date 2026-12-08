@@ -14,6 +14,9 @@ import com.project.password.manager.guice.Platform;
 import com.project.password.manager.model.IUser;
 import com.project.password.manager.model.IUserGroup;
 import com.project.password.manager.util.ValidationUtils;
+import com.project.password.manager.util.KeyGenerator;
+import java.util.Base64;
+import java.util.UUID;
 import com.project.password.manager.validation.utlis.UserValidationUtils;
 
 public class UserGroupService {
@@ -46,6 +49,8 @@ public class UserGroupService {
 		group.setId(normalizedGroupId);
 		group.setName(normalizedGroupName);
 		group.setUsers(distinct(userIds));
+		group.setKeySalt(Base64.getEncoder().encodeToString(
+				KeyGenerator.generateKeyFromPassword(UUID.randomUUID().toString()).getEncoded()));
 		userGroupRepository.save(group);
 		IPersistenceEventListener<IUserGroup> listener = listenerFactory.create(group, EventType.CREATE);
 		listener.onEvent(listener.createEvent());

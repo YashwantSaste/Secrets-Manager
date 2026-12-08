@@ -20,6 +20,11 @@ public class VaultRepository extends FileStorageRepository<Vault, String> {
 	}
 
 	@Override
+	public void save(@NotNull Vault vault) {
+		super.save(vault);
+	}
+
+	@Override
 	@NotNull
 	protected File resolveEntityDirectoryInFileSystem(@NotNull String id) {
 		return new File(workspaceLocator.getVaultWorkspaceLocation(), id);
@@ -40,7 +45,7 @@ public class VaultRepository extends FileStorageRepository<Vault, String> {
 			return null;
 		}
 
-		File entityFile = new File(entityDir, id + ".json");
+		File entityFile = new File(entityDir, getEntityFileName());
 		fileManager = new FileManager<>(entityFile, getEntityClass());
 		Vault vault = fileManager.readFromFile();
 

@@ -21,9 +21,14 @@ public interface IUserGroup extends HasMetadata {
 	@NotNull
 	List<String> getUsers();
 
+	@NotNull
+	String getKeySalt();
+
 	void setId(@NotNull String id);
 
 	void setName(@NotNull String name);
 
 	void setUsers(@NotNull List<String> users);
+
+	void setKeySalt(@NotNull String keySalt);
 }

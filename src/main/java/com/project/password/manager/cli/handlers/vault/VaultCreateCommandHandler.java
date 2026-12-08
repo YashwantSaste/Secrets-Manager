@@ -7,6 +7,7 @@ import com.project.password.manager.cli.commands.vault.VaultCreateCommand;
 import com.project.password.manager.cli.handlers.AbstractAuthorizedCommandHandler;
 import com.project.password.manager.cli.runtime.CliOutput;
 import com.project.password.manager.cli.runtime.CliSession;
+import com.project.password.manager.cli.runtime.CliTheme;
 import com.project.password.manager.middleware.RequireAuthorization;
 import com.project.password.manager.service.UserService;
 import com.project.password.manager.service.VaultService;
@@ -27,6 +28,6 @@ public class VaultCreateCommandHandler extends AbstractAuthorizedCommandHandler<
 	@RequireAuthorization
 	public void handle(@NotNull VaultCreateCommand.Request request) {
 		vaultService.createVaultForUser(currentUserId(), request.getVaultName());
-		output.info(com.project.password.manager.cli.runtime.CliTheme.success("Created vault " + request.getVaultName()));
+		output.info(CliTheme.success("Created vault " + request.getVaultName()));
 	}
 }

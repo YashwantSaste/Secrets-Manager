@@ -24,7 +24,7 @@ public class FileEntryRepository implements EntryDataRepository {
     @Inject
     public FileEntryRepository(@NotNull IWorkspaceLocator locator, @NotNull ITransactionLogger logger) {
         this.logger = logger;
-        workspace = locator.getEntriesWorkspaceLocation();
+        workspace = locator.getVaultWorkspaceLocation();
     }
 
     @Override
@@ -49,18 +49,18 @@ public class FileEntryRepository implements EntryDataRepository {
     public List<EncryptedEntryRecord> findAll() {
         List<EncryptedEntryRecord> entries = new ArrayList<>();
         File[] vaultDirectories = workspace.listFiles(File::isDirectory);
-        if (vaultDirectories == null) {
-            return entries;
-        }
-        for (File vaultDirectory : vaultDirectories) {
-            File[] entryFiles = vaultDirectory.listFiles((dir, name) -> name.endsWith(".json"));
-            if (entryFiles == null) {
-                continue;
-            }
-            for (File entryFile : entryFiles) {
-                EncryptedEntryRecord entry = new FileManager<>(entryFile, EncryptedEntryRecord.class).readFromFile();
-                if (entry != null) {
-                    entries.add(entry);
+        if (vaultDirectories != null) {
+            for (File vaultDirectory : vaultDirectories) {
+                File entriesDirectory = new File(vaultDirectory, "entries");
+                File[] entryFiles = entriesDirectory.listFiles((dir, name) -> name.endsWith(".json"));
+                if (entryFiles == null) {
+                    continue;
+                }
+                for (File entryFile : entryFiles) {
+                    EncryptedEntryRecord entry = new FileManager<>(entryFile, EncryptedEntryRecord.class).readFromFile();
+                    if (entry != null) {
+                        entries.add(entry);
+                    }
                 }
             }
         }
@@ -70,8 +70,9 @@ public class FileEntryRepository implements EntryDataRepository {
     @Override
     @NotNull
     public List<EncryptedEntryRecord> findByVaultId(@NotNull String vaultId) {
+        validatePathSegment(vaultId, "vault id");
         List<EncryptedEntryRecord> entries = new ArrayList<>();
-        File vaultDirectory = new File(workspace, vaultId);
+        File vaultDirectory = new File(new File(workspace, vaultId), "entries");
         File[] entryFiles = vaultDirectory.listFiles((dir, name) -> name.endsWith(".json"));
         if (entryFiles == null) {
             return entries;
@@ -102,7 +103,15 @@ public class FileEntryRepository implements EntryDataRepository {
 
     @NotNull
     private File resolveEntryFile(@NotNull String vaultId, @NotNull String entryId) {
-        return new File(new File(workspace, vaultId), entryId + ".json");
+        validatePathSegment(vaultId, "vault id");
+        validatePathSegment(entryId, "entry id");
+        return new File(new File(new File(workspace, vaultId), "entries"), entryId + ".json");
+    }
+
+    private void validatePathSegment(@NotNull String value, @NotNull String label) {
+        if (value.isBlank() || value.equals(".") || value.equals("..") || value.contains("/") || value.contains("\\")) {
+            throw new IllegalArgumentException("Invalid " + label + " for file storage.");
+        }
     }
 
 }

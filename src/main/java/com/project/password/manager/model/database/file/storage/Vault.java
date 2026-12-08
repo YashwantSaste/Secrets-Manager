@@ -70,10 +70,7 @@ public class Vault implements IVault, IFileStorableEntity {
 
 	@Override
 	public @NotNull String getFileName() {
-		// getId() --> Jackson reads the id via a public function as it does not have
-		// access to core values
-		this.fileName = getId() + ".json";
-		return fileName;
+		return "vault.json";
 	}
 
 	@Override

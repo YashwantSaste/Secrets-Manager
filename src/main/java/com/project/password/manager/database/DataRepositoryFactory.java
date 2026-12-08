@@ -6,6 +6,7 @@ import org.hibernate.SessionFactory;
 import com.project.password.manager.configuration.IConfiguration;
 import com.project.password.manager.configuration.IDatabaseConfiguration;
 import com.project.password.manager.database.file.storage.FileEntryRepository;
+import com.project.password.manager.database.file.storage.RoleRepository;
 import com.project.password.manager.database.file.storage.TeamRepository;
 import com.project.password.manager.database.file.storage.TokenRepository;
 import com.project.password.manager.database.file.storage.UserGroupRepository;
@@ -18,6 +19,7 @@ import com.project.password.manager.database.postgres.hibernate.HibernateReposit
 import com.project.password.manager.logging.ITransactionLogger;
 import com.project.password.manager.logging.WorkspaceTransactionLogger;
 import com.project.password.manager.model.IEntity;
+import com.project.password.manager.model.IRole;
 import com.project.password.manager.model.ITeam;
 import com.project.password.manager.model.IToken;
 import com.project.password.manager.model.IUser;
@@ -29,7 +31,6 @@ import com.project.password.manager.model.database.sql.JpaVault;
 import com.project.password.manager.model.entry.EncryptedEntryRecord;
 import com.project.password.manager.util.Logger;
 import com.project.password.manager.workspace.IWorkspaceLocator;
-import com.project.password.manager.workspace.Workspace;
 
 import jakarta.validation.constraints.NotNull;
 
@@ -44,8 +45,7 @@ public class DataRepositoryFactory {
 	private final IWorkspaceLocator locator;
 
 	public DataRepositoryFactory(@NotNull IConfiguration configuration, @NotNull IWorkspaceLocator locator) {
-		this(configuration, locator, new WorkspaceTransactionLogger(configuration.applicationConfiguration(),
-				Workspace.getInstance().getRoot()));
+		this(configuration, locator, new WorkspaceTransactionLogger(locator));
 	}
 
 	public DataRepositoryFactory(@NotNull IConfiguration configuration, @NotNull IWorkspaceLocator locator,
@@ -62,6 +62,18 @@ public class DataRepositoryFactory {
 		if (entityClass.equals(ITeam.class)) {
 			@SuppressWarnings("unchecked")
 			DataRepository<T, Id> repo = (DataRepository<T, Id>) new TeamRepository(locator, transactionLogger);
+			return repo;
+		}
+
+		if (entityClass.equals(IUserGroup.class)) {
+			@SuppressWarnings("unchecked")
+			DataRepository<T, Id> repo = (DataRepository<T, Id>) new UserGroupRepository(locator, transactionLogger);
+			return repo;
+		}
+
+		if (entityClass.equals(IRole.class)) {
+			@SuppressWarnings("unchecked")
+			DataRepository<T, Id> repo = (DataRepository<T, Id>) new RoleRepository(locator, transactionLogger);
 			return repo;
 		}
 
@@ -103,6 +115,12 @@ public class DataRepositoryFactory {
 			return repo;
 		}
 
+		if (entityClass.equals(IRole.class)) {
+			@SuppressWarnings("unchecked")
+			DataRepository<T, Id> repo = (DataRepository<T, Id>) new RoleRepository(locator, transactionLogger);
+			return repo;
+		}
+
 		throw new IllegalArgumentException("No repository available for entity: " + entityClass.getName());
 	}
 
@@ -120,8 +138,6 @@ public class DataRepositoryFactory {
 			}
 
 		}
-
-		log.warn("Database is not enabled hence using local file system as storage");
 		return new FileEntryRepository(locator, transactionLogger);
 	}
 

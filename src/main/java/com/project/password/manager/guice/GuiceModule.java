@@ -11,7 +11,6 @@ import com.google.inject.Provides;
 import com.google.inject.Singleton;
 import com.google.inject.matcher.Matcher;
 import com.google.inject.matcher.Matchers;
-import com.google.inject.multibindings.ProvidesIntoSet;
 import com.project.password.manager.argon.Argon2Encoder;
 import com.project.password.manager.auth.session.CliApplicationSession;
 import com.project.password.manager.auth.session.ISession;
@@ -34,6 +33,7 @@ import com.project.password.manager.cli.commands.entry.EntryGetCommand;
 import com.project.password.manager.cli.commands.entry.EntryListCommand;
 import com.project.password.manager.cli.commands.entry.EntrySearchCommand;
 import com.project.password.manager.cli.commands.entry.EntryUpdateCommand;
+import com.project.password.manager.cli.commands.group.GroupVaultCreateCommand;
 import com.project.password.manager.cli.commands.group.UserGroupAddUserCommand;
 import com.project.password.manager.cli.commands.group.UserGroupCreateCommand;
 import com.project.password.manager.cli.commands.group.UserGroupGetCommand;
@@ -53,6 +53,9 @@ import com.project.password.manager.cli.commands.user.UserRoleRevokeCommand;
 import com.project.password.manager.cli.commands.vault.VaultCreateCommand;
 import com.project.password.manager.cli.commands.vault.VaultDefaultCommand;
 import com.project.password.manager.cli.commands.vault.VaultListCommand;
+import com.project.password.manager.cli.commands.vault.VaultRoleGrantCommand;
+import com.project.password.manager.cli.commands.vault.VaultRoleListCommand;
+import com.project.password.manager.cli.commands.vault.VaultRoleRevokeCommand;
 import com.project.password.manager.cli.handlers.auth.LoginCommandHandler;
 import com.project.password.manager.cli.handlers.auth.LogoutCommandHandler;
 import com.project.password.manager.cli.handlers.auth.OAuth2LoginCommandHandler;
@@ -68,6 +71,7 @@ import com.project.password.manager.cli.handlers.entry.EntryGetCommandHandler;
 import com.project.password.manager.cli.handlers.entry.EntryListCommandHandler;
 import com.project.password.manager.cli.handlers.entry.EntrySearchCommandHandler;
 import com.project.password.manager.cli.handlers.entry.EntryUpdateCommandHandler;
+import com.project.password.manager.cli.handlers.group.GroupVaultCreateCommandHandler;
 import com.project.password.manager.cli.handlers.group.UserGroupAddUserCommandHandler;
 import com.project.password.manager.cli.handlers.group.UserGroupCreateCommandHandler;
 import com.project.password.manager.cli.handlers.group.UserGroupGetCommandHandler;
@@ -87,6 +91,9 @@ import com.project.password.manager.cli.handlers.user.UserRoleRevokeCommandHandl
 import com.project.password.manager.cli.handlers.vault.VaultCreateCommandHandler;
 import com.project.password.manager.cli.handlers.vault.VaultDefaultCommandHandler;
 import com.project.password.manager.cli.handlers.vault.VaultListCommandHandler;
+import com.project.password.manager.cli.handlers.vault.VaultRoleGrantCommandHandler;
+import com.project.password.manager.cli.handlers.vault.VaultRoleListCommandHandler;
+import com.project.password.manager.cli.handlers.vault.VaultRoleRevokeCommandHandler;
 import com.project.password.manager.cli.runtime.CliOutput;
 import com.project.password.manager.cli.runtime.CliSession;
 import com.project.password.manager.cli.runtime.CommandHandlerInvoker;
@@ -107,31 +114,39 @@ import com.project.password.manager.database.DataRepository;
 import com.project.password.manager.database.DataRepositoryFactory;
 import com.project.password.manager.database.EntryDataRepository;
 import com.project.password.manager.database.EntryStorageKey;
+import com.project.password.manager.database.file.storage.VaultPermissionRepository;
 import com.project.password.manager.encryption.AesGcmEncryptionService;
 import com.project.password.manager.encryption.IEncryptionService;
-import com.project.password.manager.event.listener.IEventListener;
 import com.project.password.manager.event.listener.PersistenceListenerFactory;
-import com.project.password.manager.logging.ITransactionLogger;
 import com.project.password.manager.logging.IEventLogger;
+import com.project.password.manager.logging.ITransactionLogger;
 import com.project.password.manager.logging.Log4jEventLogger;
 import com.project.password.manager.logging.WorkspaceTransactionLogger;
 import com.project.password.manager.middleware.RequireAuthorization;
 import com.project.password.manager.middleware.TokenAuthorizationInterceptor;
 import com.project.password.manager.model.IMetadata;
+import com.project.password.manager.model.IRevision;
+import com.project.password.manager.model.IRole;
 import com.project.password.manager.model.ITeam;
 import com.project.password.manager.model.IToken;
 import com.project.password.manager.model.IUser;
 import com.project.password.manager.model.IUserGroup;
 import com.project.password.manager.model.IVault;
 import com.project.password.manager.model.database.file.storage.Metadata;
+import com.project.password.manager.model.database.file.storage.Revision;
+import com.project.password.manager.model.database.file.storage.Role;
+import com.project.password.manager.model.database.file.storage.Team;
 import com.project.password.manager.model.database.file.storage.Token;
 import com.project.password.manager.model.database.file.storage.User;
+import com.project.password.manager.model.database.file.storage.UserGroup;
 import com.project.password.manager.model.database.file.storage.Vault;
 import com.project.password.manager.model.database.nosql.UserDocument;
 import com.project.password.manager.model.database.sql.JpaToken;
 import com.project.password.manager.model.database.sql.JpaUser;
 import com.project.password.manager.model.database.sql.JpaVault;
 import com.project.password.manager.model.entry.EncryptedEntryRecord;
+import com.project.password.manager.permission.management.IPermissionResolver;
+import com.project.password.manager.permission.management.VaultPermissionResolver;
 import com.project.password.manager.service.AuthService;
 import com.project.password.manager.service.EntryService;
 import com.project.password.manager.service.OAuth2LoginService;
@@ -140,6 +155,8 @@ import com.project.password.manager.service.TokenService;
 import com.project.password.manager.service.UserGroupService;
 import com.project.password.manager.service.UserService;
 import com.project.password.manager.service.VaultAccessService;
+import com.project.password.manager.service.VaultPermissionService;
+import com.project.password.manager.service.VaultPermissionStorageService;
 import com.project.password.manager.service.VaultService;
 import com.project.password.manager.util.ModelObjectMapperFactory;
 import com.project.password.manager.workspace.IWorkspace;
@@ -158,6 +175,10 @@ public class GuiceModule extends AbstractModule {
 		bind(IConfiguration.class).toInstance(configuration);
 		bind(IWorkspace.class).to(Workspace.class).in(Singleton.class);
 		bind(IWorkspaceLocator.class).to(WorkspaceLocator.class).in(Singleton.class);
+		bind(ITeam.class).to(Team.class);
+		bind(IUserGroup.class).to(UserGroup.class);
+		bind(IRole.class).to(Role.class);
+		bind(IRevision.class).to(Revision.class);
 		bind(CliSession.class).in(Singleton.class);
 		bind(CliOutput.class).to(ConsoleCliOutput.class).in(Singleton.class);
 		requestInjection(authorizationInterceptor);
@@ -217,13 +238,42 @@ public class GuiceModule extends AbstractModule {
 
 	@Provides
 	@Singleton
-	DataRepository<IUser, String> provideUserRepository(IConfiguration configuration, IWorkspaceLocator locator, ITransactionLogger logger) {
+	ITransactionLogger provideTransactionLogger(IWorkspaceLocator locator) {
+		return new WorkspaceTransactionLogger(locator);
+	}
+
+	@Provides
+	@Singleton
+	DataRepository<IUser, String> provideUserRepository(IConfiguration configuration, IWorkspaceLocator locator,
+			ITransactionLogger logger) {
 		return new DataRepositoryFactory(configuration, locator, logger).getRepository(IUser.class, String.class);
 	}
 
 	@Provides
 	@Singleton
-	DataRepository<IToken, String> provideTokenRepository(IConfiguration configuration, IWorkspaceLocator locator, ITransactionLogger logger) {
+	DataRepository<ITeam, String> provideTeamRepository(IConfiguration configuration, IWorkspaceLocator locator,
+			ITransactionLogger logger) {
+		return new DataRepositoryFactory(configuration, locator, logger).getRepository(ITeam.class, String.class);
+	}
+
+	@Provides
+	@Singleton
+	DataRepository<IUserGroup, String> provideUserGroupRepository(IConfiguration configuration,
+			IWorkspaceLocator locator, ITransactionLogger logger) {
+		return new DataRepositoryFactory(configuration, locator, logger).getRepository(IUserGroup.class, String.class);
+	}
+
+	@Provides
+	@Singleton
+	DataRepository<IRole, String> provideRoleRepository(IConfiguration configuration, IWorkspaceLocator locator,
+			ITransactionLogger logger) {
+		return new DataRepositoryFactory(configuration, locator, logger).getRepository(IRole.class, String.class);
+	}
+
+	@Provides
+	@Singleton
+	DataRepository<IToken, String> provideTokenRepository(IConfiguration configuration, IWorkspaceLocator locator,
+			ITransactionLogger logger) {
 		return new DataRepositoryFactory(configuration, locator, logger).getRepository(IToken.class, String.class);
 	}
 
@@ -242,7 +292,8 @@ public class GuiceModule extends AbstractModule {
 
 	@Provides
 	@Singleton
-	EntryDataRepository provideEntryRepository(IConfiguration configuration, IWorkspaceLocator locator, ITransactionLogger logger) {
+	EntryDataRepository provideEntryRepository(IConfiguration configuration, IWorkspaceLocator locator,
+			ITransactionLogger logger) {
 		return (EntryDataRepository) new DataRepositoryFactory(configuration, locator, logger)
 				.getRepository(EncryptedEntryRecord.class, EntryStorageKey.class);
 	}
@@ -303,22 +354,55 @@ public class GuiceModule extends AbstractModule {
 
 	@Provides
 	@Singleton
-	IEncryptionService provideEncryptionService(UserService userService, TeamService teamService) {
-		return new AesGcmEncryptionService(userService, teamService);
+	IEncryptionService provideEncryptionService(UserService userService, TeamService teamService,
+			UserGroupService userGroupService) {
+		return new AesGcmEncryptionService(userService, teamService, userGroupService);
 	}
 
+	@Provides
+	@Singleton
+	VaultPermissionRepository provideVaultPermissionRepository(IWorkspaceLocator locator, ITransactionLogger logger) {
+		return new VaultPermissionRepository(locator, logger);
+	}
+
+	@Provides
+	@Singleton
+	IPermissionResolver provideVaultPermissionResolver(VaultPermissionService permissionService,
+			TeamService teamService, UserGroupService userGroupService) {
+		return new VaultPermissionResolver(permissionService, teamService, userGroupService);
+	}
+
+	@Provides
+	@Singleton
 	VaultAccessService provideVaultAccessService(DataRepository<IVault, String> vaultRepository,
-			TeamService teamService) {
-		return new VaultAccessService(vaultRepository, teamService);
+			IPermissionResolver permissionResolver) {
+		return new VaultAccessService(vaultRepository, permissionResolver);
+	}
+
+	@Provides
+	@Singleton
+	VaultPermissionStorageService provideVaultPermissionStorageService(VaultPermissionRepository permissionRepository) {
+		return new VaultPermissionStorageService(permissionRepository);
+	}
+
+	@Provides
+	@Singleton
+	VaultPermissionService provideVaultPermissionService(VaultPermissionStorageService permissionStorageService,
+			VaultAccessService accessService, DataRepository<IUser, String> userRepository,
+			DataRepository<ITeam, String> teamRepository, DataRepository<IUserGroup, String> groupRepository) {
+		return new VaultPermissionService(permissionStorageService, accessService, userRepository, teamRepository,
+				groupRepository);
 	}
 
 	@Provides
 	@Singleton
 	VaultService provideVaultService(DataRepository<IUser, String> userRepository,
-			DataRepository<ITeam, String> teamRepository, DataRepository<IVault, String> vaultRepository,
-			IEncryptionService encryptionService, TeamService teamService, PersistenceListenerFactory listenerFactory) {
-		return new VaultService(userRepository, vaultRepository, encryptionService, ModelObjectMapperFactory.create(),
-				teamService, listenerFactory);
+			DataRepository<IUserGroup, String> groupRepository, DataRepository<ITeam, String> teamRepository,
+			DataRepository<IVault, String> vaultRepository, IEncryptionService encryptionService,
+			TeamService teamService, PersistenceListenerFactory listenerFactory, VaultAccessService accessService,
+			VaultPermissionService permissionService) {
+		return new VaultService(userRepository, groupRepository, vaultRepository, encryptionService,
+				ModelObjectMapperFactory.create(), teamService, listenerFactory, accessService, permissionService);
 	}
 
 	@Provides
@@ -333,9 +417,12 @@ public class GuiceModule extends AbstractModule {
 	@Provides
 	@Singleton
 	PersistenceListenerFactory providePersistenceListenerFactory(IEventLogger eventLogger) {
-		return new PersistenceListenerFactory(new com.project.password.manager.event.listener.PersistenceListenerSubscriberManager(),
+		return new PersistenceListenerFactory(
+				new com.project.password.manager.event.listener.PersistenceListenerSubscriberManager(),
 				new com.project.password.manager.event.EntitySnapshotter(ModelObjectMapperFactory.create()),
-				new com.project.password.manager.event.EntityEventFactory(com.project.password.manager.event.EntityChangeDetector.getDefault()), eventLogger);
+				new com.project.password.manager.event.EntityEventFactory(
+						com.project.password.manager.event.EntityChangeDetector.getDefault()),
+				eventLogger);
 	}
 
 	@Provides
@@ -401,6 +488,9 @@ public class GuiceModule extends AbstractModule {
 				.register(VaultListCommand.class, VaultListCommandHandler.class)
 				.register(VaultCreateCommand.class, VaultCreateCommandHandler.class)
 				.register(VaultDefaultCommand.class, VaultDefaultCommandHandler.class)
+				.register(VaultRoleGrantCommand.class, VaultRoleGrantCommandHandler.class)
+				.register(VaultRoleListCommand.class, VaultRoleListCommandHandler.class)
+				.register(VaultRoleRevokeCommand.class, VaultRoleRevokeCommandHandler.class)
 				.register(ListTeamCommand.class, ListTeamCommandHandler.class)
 				.register(GetTeamCommand.class, GetTeamCommandHandler.class)
 				.register(CreateTeamCommand.class, CreateTeamCommandHandler.class)
@@ -416,7 +506,8 @@ public class GuiceModule extends AbstractModule {
 				.register(UserGroupGetCommand.class, UserGroupGetCommandHandler.class)
 				.register(UserGroupCreateCommand.class, UserGroupCreateCommandHandler.class)
 				.register(UserGroupAddUserCommand.class, UserGroupAddUserCommandHandler.class)
-				.register(UserGroupRemoveUserCommand.class, UserGroupRemoveUserCommandHandler.class);
+				.register(UserGroupRemoveUserCommand.class, UserGroupRemoveUserCommandHandler.class)
+				.register(GroupVaultCreateCommand.class, GroupVaultCreateCommandHandler.class);
 	}
 
 }

@@ -5,9 +5,11 @@ import javax.crypto.SecretKey;
 import com.project.password.manager.model.ITeam;
 import com.project.password.manager.model.IUser;
 import com.project.password.manager.model.IVault;
+import com.project.password.manager.model.IUserGroup;
 import com.project.password.manager.model.VaultScope;
 import com.project.password.manager.service.TeamService;
 import com.project.password.manager.service.UserService;
+import com.project.password.manager.service.UserGroupService;
 import com.project.password.manager.util.AesGcmUtils;
 import com.project.password.manager.util.KeyGenerator;
 
@@ -17,10 +19,12 @@ public class AesGcmEncryptionService implements IEncryptionService {
 
 	private final UserService userService;
 	private final TeamService teamService;
+	private final UserGroupService userGroupService;
 
-	public AesGcmEncryptionService(UserService userService, TeamService teamService) {
+	public AesGcmEncryptionService(UserService userService, TeamService teamService, UserGroupService userGroupService) {
 		this.userService = userService;
 		this.teamService = teamService;
+		this.userGroupService = userGroupService;
 	}
 
 	@Override
@@ -46,6 +50,10 @@ public class AesGcmEncryptionService implements IEncryptionService {
 		if (vault.getScope() == VaultScope.TEAM) {
 			ITeam team = teamService.getTeam(vault.getScopeId());
 			return KeyGenerator.getSecretKeyFromUserKeySalt(team.getKeySalt());
+		}
+		if (vault.getScope() == VaultScope.GROUP) {
+			IUserGroup group = userGroupService.getGroup(vault.getScopeId());
+			return KeyGenerator.getSecretKeyFromUserKeySalt(group.getKeySalt());
 		}
 		throw new IllegalArgumentException("Unsupported vault scope: " + vault.getScope());
 	}

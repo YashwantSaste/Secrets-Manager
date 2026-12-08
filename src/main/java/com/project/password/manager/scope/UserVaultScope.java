@@ -16,6 +16,7 @@ public class UserVaultScope extends AbstractScope {
 	public UserVaultScope(@NotNull String userVaultId) {
 		super(userVaultId);
 		this.userVaultId = userVaultId;
+		validateScope((IVault) getScopedEntity());
 	}
 
 	@Override

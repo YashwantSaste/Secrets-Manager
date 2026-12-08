@@ -62,12 +62,6 @@ public class WorkspaceLocator implements IWorkspaceLocator {
 
 	@Override
 	@NotNull
-	public File getEntriesWorkspaceLocation() {
-		return new File(getWorkspaceRoot(), ENTRIES_WORKSPACE_FOLDER);
-	}
-
-	@Override
-	@NotNull
 	public File getLogsWorkspaceLocation() {
 		return new File(getWorkspaceRoot(), LOGS_WORKSPACE_FOLDER);
 	}
@@ -88,6 +82,12 @@ public class WorkspaceLocator implements IWorkspaceLocator {
 	@NotNull
 	public File getTeamsWorkspaceLocation() {
 		return new File(getWorkspaceRoot(), TEAMS_WORKSPACE_FOLDER);
+	}
+
+	@Override
+	@NotNull
+	public File getRoleWorkspaceLocation() {
+		return new File(getWorkspaceRoot(), ROLES_WORKSPACE_FOLDER);
 	}
 
 }
